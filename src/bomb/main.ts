@@ -124,11 +124,15 @@ function build(prev: Snapshot | null): void {
 }
 
 function renderPlay(s: Snapshot): string {
-  const players = PLAYERS.map(
+  // 5 本の縦の光のレーン。プレイヤーはレーンの下に立ち、爆弾は持っている人のレーンに浮かぶ
+  const lanes = PLAYERS.map(
     (p, i) => `
-      <div class="player" data-player="${i}">
-        ${playerSvg(p.color, p.ink, i + 1)}
-        <div class="label" style="color:${p.color}">${p.name}</div>
+      <div class="lane" data-lane="${i}" style="--c:${p.color}">
+        <div class="beam"><div class="beam-core"></div><div class="beam-flow"></div></div>
+        <div class="player" data-player="${i}">
+          ${playerSvg(p.color, p.ink, i + 1)}
+          <div class="label" style="color:${p.color}">${p.name}</div>
+        </div>
       </div>`,
   ).join('');
   return `
@@ -136,6 +140,7 @@ function renderPlay(s: Snapshot): string {
       <div class="fuse-wrap">
         <div class="fuse-head">
           <span class="fuse-label">${esc(s.setTitle)}</span>
+          <span class="progress" id="progress"></span>
           <span class="fuse-time" id="fuse-time"></span>
         </div>
         <div class="fuse-track">
@@ -144,25 +149,24 @@ function renderPlay(s: Snapshot): string {
         </div>
       </div>
       <div class="field" id="field">
-        <div class="progress" id="progress"></div>
+        <div class="lanes">${lanes}</div>
         <div class="bomb" id="bomb">${bombSvg(false)}</div>
-        <div class="players">${players}</div>
       </div>
     </div>`;
 }
 
-/** 爆弾を、持っているプレイヤーの上に置く */
+/** 爆弾を、持っているプレイヤーのレーンの中に置く */
 function placeBomb(): void {
   if (!state) return;
   const bomb = document.getElementById('bomb');
   const field = document.getElementById('field');
-  const player = document.querySelector<HTMLElement>(`[data-player="${state.holder}"] svg`);
-  if (!bomb || !field || !player) return;
+  const lane = document.querySelector<HTMLElement>(`[data-lane="${state.holder}"] .beam`);
+  if (!bomb || !field || !lane) return;
   const f = field.getBoundingClientRect();
-  const p = player.getBoundingClientRect();
-  bomb.style.left = `${p.left + p.width / 2 - f.left}px`;
-  bomb.style.top = `${p.top - f.top - bomb.getBoundingClientRect().height * 0.95}px`;
-  document.querySelectorAll('.player').forEach((el, i) => el.classList.toggle('holder', i === state!.holder));
+  const l = lane.getBoundingClientRect();
+  bomb.style.left = `${l.left + l.width / 2 - f.left}px`;
+  bomb.style.top = `${l.top - f.top + l.height * 0.22}px`;
+  document.querySelectorAll('.lane').forEach((el, i) => el.classList.toggle('active', i === state!.holder));
 }
 
 function hopBomb(): void {
