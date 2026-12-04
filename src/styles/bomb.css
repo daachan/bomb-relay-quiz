@@ -1,0 +1,129 @@
+/* 爆弾画面 */
+
+#app { position: relative; height: 100vh; overflow: hidden; }
+
+.stage { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.stage.shake { animation: shake 0.5s; }
+
+/* ---------- 待機 ---------- */
+.standby { flex: 1; display: grid; place-items: center; text-align: center; gap: 24px; }
+.standby p { font-size: 28px; color: var(--muted); }
+.standby .set-title { font-size: 48px; font-weight: 800; color: var(--text); }
+
+/* ---------- 導火線（残り時間） ---------- */
+.fuse-wrap { padding: 4vh 6vw 0; }
+.fuse-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 1.6vh; }
+.fuse-label { font-size: 3.2vh; color: var(--muted); font-weight: 700; }
+.fuse-time { font-size: 11vh; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+.fuse-time.urgent { color: var(--ng); animation: beat 0.5s infinite; }
+.fuse-track {
+  position: relative;
+  height: 3.2vh;
+  border-radius: 999px;
+  background: #090b1e;
+  border: 3px solid var(--line);
+}
+.fuse-rope {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: repeating-linear-gradient(-45deg, #c8925a 0 14px, #a8733f 14px 28px);
+}
+.fuse-spark {
+  position: absolute;
+  top: 50%;
+  width: 6vh;
+  height: 6vh;
+  margin: -3vh 0 0 -3vh;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 15%, #ffe066 30%, rgba(255, 138, 31, 0.8) 50%, rgba(255, 80, 0, 0) 70%);
+  animation: flicker 0.12s infinite alternate;
+}
+@keyframes flicker { from { transform: scale(0.85); } to { transform: scale(1.15); } }
+@keyframes beat { 50% { transform: scale(1.06); } }
+
+/* ---------- プレイヤーと爆弾 ---------- */
+.field { position: relative; flex: 1; }
+.players {
+  position: absolute;
+  left: 4vw;
+  right: 4vw;
+  bottom: 6vh;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2vw;
+}
+.player { display: flex; flex-direction: column; align-items: center; gap: 1.2vh; transition: transform 0.3s; }
+.player svg { width: min(15vw, 26vh); height: auto; filter: drop-shadow(0 1.2vh 0 rgba(0, 0, 0, 0.35)); }
+.player .label { font-size: 3.4vh; font-weight: 900; }
+.player.holder { transform: translateY(-2vh); }
+.player:not(.holder) { opacity: 0.7; }
+
+.bomb {
+  position: absolute;
+  width: min(14vw, 24vh);
+  transform: translate(-50%, 0);
+  transition: left 0.55s cubic-bezier(0.3, 1.4, 0.5, 1);
+  z-index: 5;
+}
+.bomb.hop { animation: hop 0.55s ease-out; }
+.bomb.nervous svg { animation: tremble 0.12s infinite; }
+@keyframes hop {
+  0% { margin-top: 0; }
+  45% { margin-top: -14vh; }
+  100% { margin-top: 0; }
+}
+@keyframes tremble {
+  0% { transform: rotate(-3deg); }
+  100% { transform: rotate(3deg); }
+}
+
+.progress {
+  position: absolute;
+  top: 2vh;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 4vh;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+/* ---------- 不正解 ---------- */
+.ng-mark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 40vh;
+  font-weight: 900;
+  color: var(--ng);
+  pointer-events: none;
+  animation: ng 0.6s ease-out forwards;
+}
+@keyframes ng {
+  0% { transform: scale(1.6); opacity: 0; }
+  20% { transform: scale(1); opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+/* ---------- 結果 ---------- */
+canvas.fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+.white-flash { position: absolute; inset: 0; background: #fff; z-index: 30; animation: whiteout 1.4s ease-out forwards; pointer-events: none; }
+@keyframes whiteout { 0% { opacity: 1; } 100% { opacity: 0; } }
+.result {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 25;
+  font-size: 20vh;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  animation: pop-big 0.6s ease-out both;
+}
+.result.clear { color: var(--accent2); text-shadow: 0 1.2vh 0 #8a3c00; }
+.result.over { color: var(--ng); text-shadow: 0 1.2vh 0 #4a0008; }
+@keyframes pop-big { from { transform: scale(2.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.audio-hint { position: absolute; right: 16px; bottom: 12px; font-size: 14px; color: var(--muted); opacity: 0.6; }

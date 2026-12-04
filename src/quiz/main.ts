@@ -1,0 +1,524 @@
+// 問題画面：スタート → 問題選択 → ゲーム → 結果
+// ゲームの状態はこの画面が持ち、爆弾画面へ送る
+
+import { openChannel, type Message, type Phase, type Snapshot } from '../shared/channel';
+import { Game, type AnswerResult } from '../shared/game';
+import { parseQuizSet } from '../shared/parser';
+import { esc, PLAYERS } from '../shared/players';
+import { sound, unlockAudio } from '../shared/sound';
+import { questionCount, type FillQuestion, type QuizSet } from '../shared/types';
+
+const app = document.getElementById('app')!;
+
+// ---------- 状態 ----------
+
+let phase: Phase = 'title';
+let sets: QuizSet[] = [];
+let game: Game | null = null;
+/** 入力画面で開いている問題番号（null ならカード一覧） */
+let openNo: number | null = null;
+let countdown = 0;
+let showHelp = false;
+/** 正解後にカード一覧へ戻るまでの間は入力を受け付けない */
+let locked = false;
+
+const send = openChannel(onMessage);
+
+function onMessage(msg: Message): void {
+  if (msg.type === 'hello') broadcast();
+}
+
+function snapshot(): Snapshot {
+  return {
+    phase,
+    setTitle: game?.set.title ?? '',
+    total: game?.total ?? 0,
+    solved: game?.solvedCount ?? 0,
+    holder: game?.holder ?? 0,
+    timeLimitMs: game?.timeLimitMs ?? 0,
+    remainingMs: game?.remainingMs ?? 0,
+    paused: game?.paused ?? false,
+    countdown,
+    sentAt: Date.now(),
+  };
+}
+
+function broadcast(): void {
+  send({ type: 'state', state: snapshot() });
+}
+
+// ---------- 問題セットの読み込み ----------
+
+interface RawSet {
+  id: string;
+  text: string | null;
+  files: string[];
+}
+
+async function loadSets(): Promise<void> {
+  const res = await fetch('/api/sets');
+  const raw = (await res.json()) as RawSet[];
+  sets = raw.map((r) => {
+    if (r.text === null) {
+      return {
+        id: r.id,
+        title: r.id,
+        format: null,
+        questions: [],
+        wordGame: null,
+        errors: [{ line: 0, message: 'questions.txt がありません' }],
+      };
+    }
+    return parseQuizSet({
+      id: r.id,
+      text: r.text,
+      files: r.files,
+      imageUrl: (p) => `/questions/${encodeURIComponent(r.id)}/${p.split('/').map(encodeURIComponent).join('/')}`,
+    });
+  });
+}
+
+// ---------- 画面の切り替え ----------
+
+async function goSelect(): Promise<void> {
+  phase = 'select';
+  game = null;
+  openNo = null;
+  broadcast();
+  app.innerHTML = `<div class="screen center"><p class="muted">問題を読み込んでいます…</p></div>`;
+  try {
+    await loadSets();
+  } catch (e) {
+    sets = [];
+    console.error(e);
+  }
+  render();
+}
+
+function startGame(set: QuizSet): void {
+  game = new Game(set);
+  openNo = null;
+  locked = false;
+  phase = 'countdown';
+  countdown = 3;
+  sound.countdown(false);
+  render();
+  broadcast();
+  const timer = window.setInterval(() => {
+    if (phase !== 'countdown') {
+      window.clearInterval(timer);
+      return;
+    }
+    countdown -= 1;
+    if (countdown > 0) {
+      sound.countdown(false);
+      render();
+      broadcast();
+      return;
+    }
+    window.clearInterval(timer);
+    sound.countdown(true);
+    phase = 'playing';
+    lastFrame = performance.now();
+    lastSecond = Math.ceil(game!.remainingMs / 1000);
+    render();
+    broadcast();
+  }, 1000);
+}
+
+function finish(): void {
+  if (!game) return;
+  phase = game.status === 'clear' ? 'clear' : 'gameover';
+  openNo = null;
+  if (phase === 'clear') sound.clear();
+  else sound.explode();
+  render();
+  broadcast();
+}
+
+// ---------- タイマー ----------
+
+let lastFrame = performance.now();
+let lastSecond = 0;
+let lastBroadcast = 0;
+
+function frame(now: number): void {
+  const dt = now - lastFrame;
+  lastFrame = now;
+  if (phase === 'playing' && game) {
+    game.tick(dt);
+    const sec = Math.ceil(game.remainingMs / 1000);
+    if (sec !== lastSecond && game.active) {
+      lastSecond = sec;
+      if (sec > 0) sound.tick(sec <= 5);
+    }
+    updateHud();
+    if (game.status === 'gameover') finish();
+    if (now - lastBroadcast > 250) {
+      lastBroadcast = now;
+      broadcast();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---------- 答えの処理 ----------
+
+function handleResult(result: AnswerResult, panel: HTMLElement | null): void {
+  if (!game || result === 'ignored') return;
+  if (result === 'correct') {
+    const to = game.holder;
+    const from = (to + PLAYERS.length - 1) % PLAYERS.length;
+    sound.correct();
+    flash('ok');
+    if (game.status !== 'clear') send({ type: 'pass', from, to });
+    broadcast();
+    if (game.status === 'clear') {
+      locked = true;
+      window.setTimeout(finish, 600);
+      return;
+    }
+    if (game.set.format === '言葉あつめ') {
+      render();
+      return;
+    }
+    // 少しだけ正解の表示を見せてからカード一覧に戻る
+    locked = true;
+    panel?.classList.add('correct');
+    window.setTimeout(() => {
+      locked = false;
+      openNo = null;
+      render();
+    }, 450);
+    return;
+  }
+  // 不正解・すでに答えた言葉
+  sound.wrong();
+  flash('ng');
+  send({ type: 'wrong' });
+  if (panel) {
+    panel.classList.remove('wrong');
+    void panel.offsetWidth; // アニメーションをやり直すため
+    panel.classList.add('wrong');
+  }
+}
+
+function flash(kind: 'ok' | 'ng'): void {
+  const el = document.createElement('div');
+  el.className = `flash ${kind}`;
+  document.body.appendChild(el);
+  window.setTimeout(() => el.remove(), 600);
+}
+
+// ---------- 描画 ----------
+
+function render(): void {
+  // 描き直しても、入力中の文字は消さない
+  const prevInput = document.getElementById('answer-input') as HTMLInputElement | null;
+  const prevValue = prevInput?.value ?? '';
+  const prevKey = `${phase}:${openNo}:${game?.solvedCount}`;
+  renderScreen();
+  const nextInput = document.getElementById('answer-input') as HTMLInputElement | null;
+  if (nextInput && prevInput && prevKey === renderKey) nextInput.value = prevValue;
+  renderKey = `${phase}:${openNo}:${game?.solvedCount}`;
+}
+
+/** 前回描いたときの画面の種類（入力中の文字を残すかどうかの判定に使う） */
+let renderKey = '';
+
+function renderScreen(): void {
+  switch (phase) {
+    case 'title':
+      app.innerHTML = `
+        <div class="screen center">
+          <h1 class="logo">BOMB RELAY QUIZ</h1>
+          <p class="muted">5 人で答えて、爆弾をリレーしよう</p>
+          <button class="btn" data-action="start">スタート</button>
+          <button class="btn btn-sub" data-action="open-bomb">爆弾画面を開く</button>
+        </div>`;
+      break;
+    case 'select':
+      app.innerHTML = renderSelect();
+      break;
+    case 'countdown':
+    case 'playing':
+      app.innerHTML = renderGame();
+      focusInput();
+      break;
+    case 'clear':
+    case 'gameover':
+      app.innerHTML = renderResult();
+      break;
+  }
+  if (game?.paused && phase === 'playing') {
+    app.insertAdjacentHTML('beforeend', `<div class="overlay"><div class="paused-label">一時停止中</div></div>`);
+  }
+  if (phase === 'countdown') {
+    app.insertAdjacentHTML('beforeend', `<div class="overlay"><div class="countdown-num" key="${countdown}">${countdown}</div></div>`);
+  }
+  if (showHelp) app.insertAdjacentHTML('beforeend', renderHelp());
+}
+
+function renderSelect(): string {
+  const list = sets
+    .map((s, i) => {
+      const ok = s.errors.length === 0;
+      const count = questionCount(s);
+      const meta = ok
+        ? `<span class="tag">${esc(s.format ?? '')}</span><span class="tag">${count} 問</span><span class="tag">${count * 6} 秒</span>`
+        : `<span class="tag">エラーがあるため選べません</span>`;
+      const errors = ok
+        ? ''
+        : `<ul class="set-errors">${s.errors
+            .slice(0, 6)
+            .map((e) => `<li>${e.line > 0 ? `${e.line} 行目：` : ''}${esc(e.message)}</li>`)
+            .join('')}${s.errors.length > 6 ? `<li>ほか ${s.errors.length - 6} 件</li>` : ''}</ul>`;
+      return `
+        <button class="set-card" data-set="${i}" ${ok ? '' : 'disabled'}>
+          <h3>${esc(s.title)}</h3>
+          <div class="set-meta">${meta}</div>
+          <div class="muted" style="margin-top:10px;font-size:14px">questions/${esc(s.id)}/</div>
+          ${errors}
+        </button>`;
+    })
+    .join('');
+  return `
+    <div class="screen select">
+      <div class="select-head">
+        <h2>問題を選ぶ</h2>
+        <button class="btn btn-sub" data-action="reload">再読み込み</button>
+      </div>
+      ${sets.length === 0 ? '<p class="muted">questions/ に問題セットがありません</p>' : `<div class="set-list">${list}</div>`}
+    </div>`;
+}
+
+function renderHud(): string {
+  if (!game) return '';
+  const p = PLAYERS[game.holder];
+  return `
+    <div class="hud">
+      <div class="turn">
+        <span class="turn-chip" style="background:${p.color};color:${p.ink}">${game.holder + 1}. ${p.name}</span>
+        <span>の番</span>
+      </div>
+      <span class="hud-progress" id="hud-progress">${game.solvedCount} / ${game.total} 問</span>
+      <span class="hud-time" id="hud-time">${formatTime(game.remainingMs)}</span>
+    </div>`;
+}
+
+function updateHud(): void {
+  if (!game) return;
+  const el = document.getElementById('hud-time');
+  if (el) {
+    el.textContent = formatTime(game.remainingMs);
+    el.classList.toggle('urgent', game.remainingMs <= 5000);
+  }
+}
+
+function formatTime(ms: number): string {
+  return (Math.ceil(ms / 100) / 10).toFixed(1) + ' 秒';
+}
+
+function renderGame(): string {
+  if (!game) return '';
+  if (game.set.format === '言葉あつめ') return renderHud() + renderWordGame();
+  if (openNo !== null) {
+    const q = game.set.questions.find((x) => x.no === openNo);
+    if (q) return renderHud() + renderAnswer(q);
+  }
+  const cards = game.set.questions
+    .map((q) => {
+      const solved = game!.solved.has(q.no);
+      return `
+        <button class="qcard ${solved ? 'solved' : ''}" data-q="${q.no}" ${solved ? 'disabled' : ''}>
+          <span class="no">${q.no}</span>
+          ${renderQuestionBody(q)}
+        </button>`;
+    })
+    .join('');
+  return `${renderHud()}<div class="cards n${game.set.questions.length}">${cards}</div>`;
+}
+
+/** 問題そのもの（画像または漢字 ＋ 穴埋め） */
+function renderQuestionBody(q: FillQuestion): string {
+  const head = q.imageUrl ? `<img src="${esc(q.imageUrl)}" alt="" />` : `<div class="kanji">${esc(q.kanji ?? '')}</div>`;
+  return `${head}<div class="blank">${esc(q.blankDisplay)}</div>`;
+}
+
+function renderAnswer(q: FillQuestion): string {
+  return `
+    <div class="answer" id="answer-panel">
+      <div class="answer-no">問題 ${q.no}</div>
+      ${q.prompt ? `<div class="prompt">${esc(q.prompt)}</div>` : ''}
+      ${renderQuestionBody(q)}
+      <div class="answer-row">
+        <button class="btn btn-sub" data-action="back">← 戻る</button>
+        <input class="answer-input" id="answer-input" autocomplete="off" placeholder="〇 に入る言葉" />
+      </div>
+      <div class="hint">Enter で答える ／ Esc で戻る</div>
+    </div>`;
+}
+
+function renderWordGame(): string {
+  const wg = game!.set.wordGame!;
+  const slots = Array.from({ length: wg.count }, (_, i) => {
+    const a = game!.wordAnswers[i];
+    if (!a) return `<div class="slot">${i + 1}</div>`;
+    const p = PLAYERS[i % PLAYERS.length];
+    return `<div class="slot filled" style="border-color:${p.color}">${esc(a.text)}</div>`;
+  }).join('');
+  return `
+    <div class="answer" id="answer-panel">
+      <div class="prompt" style="color:var(--text);font-size:44px">${esc(wg.prompt)}</div>
+      <div class="slots">${slots}</div>
+      <input class="answer-input" id="answer-input" autocomplete="off" placeholder="言葉を入力" />
+      <div class="hint">Enter で答える</div>
+    </div>`;
+}
+
+function renderResult(): string {
+  if (!game) return '';
+  const clear = phase === 'clear';
+  let answers = '';
+  if (!clear && game.set.format !== '言葉あつめ') {
+    const rest = game.set.questions.filter((q) => !game!.solved.has(q.no));
+    answers = `<div class="result-answers">${rest
+      .map((q) => `${q.no}. ${esc(q.kanji ?? '')} ${esc(q.blankDisplay)} → <b style="color:var(--text)">${esc(q.answer)}</b>`)
+      .join('<br />')}</div>`;
+  }
+  const left = clear ? `<div class="result-stats">残り ${formatTime(game.remainingMs)}</div>` : '';
+  return `
+    <div class="screen center">
+      <h1 class="result-title ${clear ? 'clear' : 'over'}">${clear ? 'CLEAR!' : 'GAME OVER'}</h1>
+      <div class="result-stats">${esc(game.set.title)}：${game.solvedCount} / ${game.total} 問 正解</div>
+      ${left}
+      ${answers}
+      <button class="btn" data-action="to-select">問題選択へ戻る</button>
+    </div>`;
+}
+
+function renderHelp(): string {
+  return `
+    <div class="help">
+      <b>管理者コマンド</b><br />
+      <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 一時停止 ／ 再開<br />
+      <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd> 問題選択に戻る<br />
+      <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> 正解扱いにして次の人へ<br />
+      <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> 全画面<br />
+      <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> この一覧を閉じる
+    </div>`;
+}
+
+function focusInput(): void {
+  const input = document.getElementById('answer-input') as HTMLInputElement | null;
+  if (input && game?.active) input.focus();
+  if (input) input.disabled = !game?.active;
+}
+
+// ---------- 操作 ----------
+
+app.addEventListener('click', (e) => {
+  unlockAudio();
+  const target = (e.target as HTMLElement).closest<HTMLElement>('[data-action],[data-set],[data-q]');
+  if (!target) {
+    focusInput();
+    return;
+  }
+  if (target.dataset.set !== undefined) {
+    const set = sets[Number(target.dataset.set)];
+    if (set && set.errors.length === 0) startGame(set);
+    return;
+  }
+  if (target.dataset.q !== undefined) {
+    if (!game?.active || locked) return;
+    sound.click();
+    openNo = Number(target.dataset.q);
+    render();
+    return;
+  }
+  switch (target.dataset.action) {
+    case 'start':
+      sound.click();
+      void goSelect();
+      break;
+    case 'open-bomb':
+      window.open('/bomb.html', 'bomb', 'popup,width=1280,height=720');
+      break;
+    case 'reload':
+      void goSelect();
+      break;
+    case 'back':
+      if (locked) return;
+      openNo = null;
+      render();
+      break;
+    case 'to-select':
+      void goSelect();
+      break;
+  }
+});
+
+app.addEventListener('keydown', (e) => {
+  const input = e.target as HTMLInputElement;
+  if (input.id !== 'answer-input') return;
+  // 日本語入力の変換中は判定しない
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.key === 'Escape' && openNo !== null && !locked) {
+    openNo = null;
+    render();
+    return;
+  }
+  if (e.key !== 'Enter' || !game || locked) return;
+  e.preventDefault();
+  const panel = document.getElementById('answer-panel');
+  if (game.set.format === '言葉あつめ') {
+    const result = game.answerWord(input.value);
+    if (result === 'correct') input.value = '';
+    handleResult(result, panel);
+  } else if (openNo !== null) {
+    handleResult(game.answerFill(openNo, input.value), panel);
+  }
+});
+
+// 管理者コマンド
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if (!e.ctrlKey || !e.shiftKey) return;
+    const handled = ['KeyP', 'KeyR', 'KeyN', 'KeyH', 'KeyF'];
+    if (!handled.includes(e.code)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    switch (e.code) {
+      case 'KeyP':
+        if (phase === 'playing' && game && game.status === 'playing') {
+          game.paused = !game.paused;
+          render();
+          broadcast();
+        }
+        break;
+      case 'KeyR':
+        if (phase !== 'title') void goSelect();
+        break;
+      case 'KeyN':
+        if (phase === 'playing' && game?.active && !locked) {
+          game.forceCorrect(openNo ?? undefined);
+          handleResult('correct', document.getElementById('answer-panel'));
+        }
+        break;
+      case 'KeyH':
+        showHelp = !showHelp;
+        render();
+        break;
+      case 'KeyF':
+        if (document.fullscreenElement) void document.exitFullscreen();
+        else void document.documentElement.requestFullscreen();
+        break;
+    }
+  },
+  true,
+);
+
+render();
+broadcast();

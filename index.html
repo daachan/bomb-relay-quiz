@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BOMB RELAY QUIZ</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2258%22 r=%2236%22 fill=%22%23262c5c%22/%3E%3Cpath d=%22M50 22 Q56 6 70 10%22 stroke=%22%23ff8a1f%22 stroke-width=%228%22 fill=%22none%22/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/src/styles/base.css" />
+  <style>
+    body { display: grid; place-items: center; height: 100vh; text-align: center; }
+    .launch { display: flex; gap: 24px; justify-content: center; margin-top: 32px; }
+    p { color: var(--muted); line-height: 1.8; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="logo">BOMB RELAY QUIZ</h1>
+    <p>2 つの画面を別々のウィンドウで開き、それぞれのモニターに移して全画面にしてください。<br />全画面：問題画面は Ctrl + Shift + F、爆弾画面は F キーまたはダブルクリック</p>
+    <div class="launch">
+      <button class="btn" id="open-quiz">問題画面を開く</button>
+      <button class="btn btn-sub" id="open-bomb">爆弾画面を開く</button>
+    </div>
+  </main>
+  <script type="module">
+    const open = (url, name) => window.open(url, name, 'popup,width=1280,height=720');
+    document.getElementById('open-quiz').onclick = () => open('/quiz.html', 'quiz');
+    document.getElementById('open-bomb').onclick = () => open('/bomb.html', 'bomb');
+  </script>
+</body>
+</html>

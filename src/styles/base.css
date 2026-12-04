@@ -1,0 +1,91 @@
+/* 2 つの画面で共通のスタイル */
+:root {
+  --bg: #0d1026;
+  --bg2: #171b3d;
+  --panel: #1f2450;
+  --line: #343b7a;
+  --text: #f4f5ff;
+  --muted: #a3a8d6;
+  --accent: #ff8a1f;
+  --accent2: #ffcf3f;
+  --ok: #2fd47e;
+  --ng: #ff4e5b;
+  font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic', sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: radial-gradient(ellipse at 50% 0%, var(--bg2), var(--bg) 70%);
+  color: var(--text);
+  overflow: hidden;
+}
+
+button { font: inherit; }
+
+.logo {
+  margin: 0;
+  font-size: clamp(40px, 7vw, 110px);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  background: linear-gradient(180deg, var(--accent2), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 0 #6b2a00);
+}
+
+.btn {
+  padding: 18px 40px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent2), var(--accent));
+  color: #2a1400;
+  font-size: 22px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 0 #8a3c00;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #8a3c00; }
+.btn-sub { background: var(--panel); color: var(--text); box-shadow: 0 6px 0 #0a0c20; border: 2px solid var(--line); }
+.btn-sub:active { box-shadow: 0 2px 0 #0a0c20; }
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(5, 6, 20, 0.75);
+  z-index: 100;
+  text-align: center;
+}
+
+.countdown-num {
+  font-size: 40vh;
+  font-weight: 900;
+  color: var(--accent2);
+  animation: pop 1s ease-out both;
+}
+
+.paused-label {
+  font-size: 10vh;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+}
+
+@keyframes pop {
+  0% { transform: scale(2.2); opacity: 0; }
+  20% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.85); opacity: 0.2; }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-18px); }
+  40% { transform: translateX(16px); }
+  60% { transform: translateX(-10px); }
+  80% { transform: translateX(6px); }
+}

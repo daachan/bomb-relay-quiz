@@ -1,0 +1,353 @@
+// 爆弾画面：問題画面から状態を受け取って表示するだけ
+
+import { openChannel, type Message, type Snapshot } from '../shared/channel';
+import { esc, PLAYERS } from '../shared/players';
+
+const app = document.getElementById('app')!;
+
+let state: Snapshot | null = null;
+/** 前回描いた画面の種類。変わったときだけ全体を描き直す */
+let builtFor = '';
+
+const send = openChannel(onMessage);
+send({ type: 'hello' });
+
+function onMessage(msg: Message): void {
+  switch (msg.type) {
+    case 'state': {
+      const prev = state;
+      state = msg.state;
+      const key = `${state.phase}:${state.total}:${state.phase === 'countdown' ? state.countdown : ''}`;
+      if (key !== builtFor) {
+        build(prev);
+        builtFor = key;
+      }
+      updatePaused();
+      break;
+    }
+    case 'pass':
+      hopBomb();
+      break;
+    case 'wrong':
+      showWrong();
+      break;
+  }
+}
+
+// ---------- 絵（オリジナルのキャラクター） ----------
+
+/** 爆弾のキャラクター。worried なら困り顔と汗 */
+function bombSvg(worried: boolean): string {
+  const brows = worried
+    ? `<path d="M70 98 L92 106" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+       <path d="M150 98 L128 106" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`
+    : '';
+  const mouth = worried
+    ? `<path d="M96 156 Q110 146 124 156" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`
+    : `<path d="M94 148 Q110 162 126 148" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  const sweat = worried
+    ? `<path d="M170 92 Q178 108 170 116 Q162 108 170 92 Z" fill="#7fd4ff"/>`
+    : '';
+  return `
+  <svg viewBox="0 0 220 230" xmlns="http://www.w3.org/2000/svg">
+    <path d="M118 40 C120 22 140 14 152 22 C162 28 160 40 170 40" stroke="#c8925a" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <rect x="92" y="34" width="36" height="24" rx="6" fill="#4a5180"/>
+    <circle cx="110" cy="132" r="84" fill="#262c5c"/>
+    <circle cx="110" cy="132" r="84" fill="none" stroke="#11143a" stroke-width="6"/>
+    <path d="M30 140 Q110 168 190 140" stroke="#ff8a1f" stroke-width="12" fill="none"/>
+    <ellipse cx="72" cy="88" rx="22" ry="12" fill="#ffffff" opacity="0.22" transform="rotate(-30 72 88)"/>
+    ${brows}
+    <circle cx="84" cy="118" r="10" fill="#fff"/>
+    <circle cx="136" cy="118" r="10" fill="#fff"/>
+    <circle cx="86" cy="120" r="5" fill="#11143a"/>
+    <circle cx="134" cy="120" r="5" fill="#11143a"/>
+    ${mouth}
+    ${sweat}
+  </svg>`;
+}
+
+/** プレイヤーのキャラクター（色ちがい） */
+function playerSvg(color: string, ink: string, no: number): string {
+  return `
+  <svg viewBox="0 0 160 200" xmlns="http://www.w3.org/2000/svg">
+    <rect x="20" y="20" width="120" height="170" rx="60" fill="${color}"/>
+    <rect x="20" y="20" width="120" height="170" rx="60" fill="none" stroke="rgba(0,0,0,0.25)" stroke-width="6"/>
+    <circle cx="60" cy="82" r="9" fill="${ink}"/>
+    <circle cx="100" cy="82" r="9" fill="${ink}"/>
+    <path d="M58 110 Q80 128 102 110" stroke="${ink}" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <text x="80" y="168" text-anchor="middle" font-size="40" font-weight="900" fill="${ink}" font-family="sans-serif">${no}</text>
+  </svg>`;
+}
+
+// ---------- 描画 ----------
+
+function build(prev: Snapshot | null): void {
+  if (!state) return;
+  const s = state;
+  // 描き直した爆弾は普通の顔から始まるので、表情の記録も戻す
+  wasWorried = false;
+  lastHolder = -1;
+  switch (s.phase) {
+    case 'title':
+    case 'select':
+      app.innerHTML = `
+        <div class="stage">
+          <div class="standby">
+            <div>
+              <h1 class="logo">BOMB RELAY QUIZ</h1>
+              <p>${s.phase === 'title' ? 'まもなくスタート' : '問題を選んでいます…'}</p>
+            </div>
+          </div>
+        </div>
+        <div class="audio-hint">F キー／ダブルクリックで全画面</div>`;
+      return;
+    case 'countdown':
+      app.innerHTML = renderPlay(s) + `<div class="overlay"><div class="countdown-num">${s.countdown}</div></div>`;
+      placeBomb();
+      return;
+    case 'playing':
+      app.innerHTML = renderPlay(s);
+      placeBomb();
+      return;
+    case 'clear':
+    case 'gameover': {
+      // 結果の前の画面（プレイヤーと爆弾）を残して、その上に演出を重ねる
+      if (!prev || (prev.phase !== 'playing' && prev.phase !== 'clear' && prev.phase !== 'gameover')) {
+        app.innerHTML = renderPlay(s);
+        placeBomb();
+      }
+      if (s.phase === 'clear') celebrate();
+      else explode();
+      return;
+    }
+  }
+}
+
+function renderPlay(s: Snapshot): string {
+  const players = PLAYERS.map(
+    (p, i) => `
+      <div class="player" data-player="${i}">
+        ${playerSvg(p.color, p.ink, i + 1)}
+        <div class="label" style="color:${p.color}">${p.name}</div>
+      </div>`,
+  ).join('');
+  return `
+    <div class="stage" id="stage">
+      <div class="fuse-wrap">
+        <div class="fuse-head">
+          <span class="fuse-label">${esc(s.setTitle)}</span>
+          <span class="fuse-time" id="fuse-time"></span>
+        </div>
+        <div class="fuse-track">
+          <div class="fuse-rope" id="fuse-rope"></div>
+          <div class="fuse-spark" id="fuse-spark"></div>
+        </div>
+      </div>
+      <div class="field" id="field">
+        <div class="progress" id="progress"></div>
+        <div class="bomb" id="bomb">${bombSvg(false)}</div>
+        <div class="players">${players}</div>
+      </div>
+    </div>`;
+}
+
+/** 爆弾を、持っているプレイヤーの上に置く */
+function placeBomb(): void {
+  if (!state) return;
+  const bomb = document.getElementById('bomb');
+  const field = document.getElementById('field');
+  const player = document.querySelector<HTMLElement>(`[data-player="${state.holder}"] svg`);
+  if (!bomb || !field || !player) return;
+  const f = field.getBoundingClientRect();
+  const p = player.getBoundingClientRect();
+  bomb.style.left = `${p.left + p.width / 2 - f.left}px`;
+  bomb.style.top = `${p.top - f.top - bomb.getBoundingClientRect().height * 0.95}px`;
+  document.querySelectorAll('.player').forEach((el, i) => el.classList.toggle('holder', i === state!.holder));
+}
+
+function hopBomb(): void {
+  const bomb = document.getElementById('bomb');
+  if (!bomb) return;
+  bomb.classList.remove('hop');
+  void bomb.offsetWidth;
+  bomb.classList.add('hop');
+}
+
+function showWrong(): void {
+  const field = document.getElementById('field');
+  if (!field) return;
+  const el = document.createElement('div');
+  el.className = 'ng-mark';
+  el.textContent = '×';
+  field.appendChild(el);
+  window.setTimeout(() => el.remove(), 700);
+}
+
+function updatePaused(): void {
+  const exists = document.getElementById('paused');
+  const paused = state?.paused && state.phase === 'playing';
+  if (paused && !exists) {
+    app.insertAdjacentHTML('beforeend', `<div class="overlay" id="paused"><div class="paused-label">一時停止中</div></div>`);
+  } else if (!paused && exists) {
+    exists.remove();
+  }
+}
+
+/** 残り時間（受け取ってからの経過時間を引いて、なめらかにする） */
+function remainingNow(): number {
+  if (!state) return 0;
+  if (state.phase !== 'playing' || state.paused) return state.remainingMs;
+  return Math.max(0, state.remainingMs - (Date.now() - state.sentAt));
+}
+
+let wasWorried = false;
+let lastHolder = -1;
+
+function frame(): void {
+  if (state && (state.phase === 'playing' || state.phase === 'countdown')) {
+    const remaining = remainingNow();
+    const ratio = state.timeLimitMs > 0 ? remaining / state.timeLimitMs : 0;
+    const time = document.getElementById('fuse-time');
+    const rope = document.getElementById('fuse-rope');
+    const spark = document.getElementById('fuse-spark');
+    const progress = document.getElementById('progress');
+    if (time) {
+      time.textContent = (Math.ceil(remaining / 100) / 10).toFixed(1);
+      time.classList.toggle('urgent', remaining <= 5000);
+    }
+    if (rope) rope.style.width = `${ratio * 100}%`;
+    if (spark) spark.style.left = `${ratio * 100}%`;
+    if (progress) progress.textContent = `${state.solved} / ${state.total}`;
+
+    const worried = remaining <= 5000;
+    const bomb = document.getElementById('bomb');
+    if (bomb && worried !== wasWorried) {
+      bomb.innerHTML = bombSvg(worried);
+      bomb.classList.toggle('nervous', worried);
+      wasWorried = worried;
+    }
+    if (state.holder !== lastHolder) {
+      lastHolder = state.holder;
+      placeBomb();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+window.addEventListener('resize', placeBomb);
+
+// ---------- 演出 ----------
+
+interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  color: string;
+  life: number;
+  gravity: number;
+  rot: number;
+  square: boolean;
+}
+
+function runParticles(particles: Particle[], duration: number): void {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'fx';
+  canvas.width = window.innerWidth * devicePixelRatio;
+  canvas.height = window.innerHeight * devicePixelRatio;
+  app.appendChild(canvas);
+  const g = canvas.getContext('2d')!;
+  g.scale(devicePixelRatio, devicePixelRatio);
+  const start = performance.now();
+  let last = start;
+  const step = (now: number) => {
+    const dt = Math.min(50, now - last) / 1000;
+    last = now;
+    g.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    for (const p of particles) {
+      p.vy += p.gravity * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      p.rot += dt * 6;
+      if (p.life <= 0) continue;
+      g.globalAlpha = Math.min(1, p.life);
+      g.fillStyle = p.color;
+      if (p.square) {
+        g.save();
+        g.translate(p.x, p.y);
+        g.rotate(p.rot);
+        g.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+        g.restore();
+      } else {
+        g.beginPath();
+        g.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    if (now - start < duration) requestAnimationFrame(step);
+    else canvas.remove();
+  };
+  requestAnimationFrame(step);
+}
+
+function explode(): void {
+  const bomb = document.getElementById('bomb')?.getBoundingClientRect();
+  const cx = bomb ? bomb.left + bomb.width / 2 : window.innerWidth / 2;
+  const cy = bomb ? bomb.top + bomb.height / 2 : window.innerHeight / 2;
+  document.getElementById('bomb')?.remove();
+  const colors = ['#ffffff', '#ffe066', '#ff8a1f', '#ff4e1f', '#555a7a', '#2a2d45'];
+  const particles: Particle[] = Array.from({ length: 260 }, () => {
+    const a = Math.random() * Math.PI * 2;
+    const v = 200 + Math.random() * 1100;
+    return {
+      x: cx,
+      y: cy,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v,
+      r: 6 + Math.random() * 26,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      life: 0.8 + Math.random() * 1.8,
+      gravity: 300,
+      rot: 0,
+      square: false,
+    };
+  });
+  app.insertAdjacentHTML('beforeend', `<div class="white-flash"></div>`);
+  document.getElementById('stage')?.classList.add('shake');
+  runParticles(particles, 3200);
+  window.setTimeout(() => {
+    app.insertAdjacentHTML('beforeend', `<div class="result over">GAME OVER</div>`);
+  }, 900);
+}
+
+function celebrate(): void {
+  const colors = PLAYERS.map((p) => p.color).concat(['#ffffff', '#ffcf3f']);
+  const particles: Particle[] = Array.from({ length: 300 }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: -20 - Math.random() * window.innerHeight * 0.6,
+    vx: (Math.random() - 0.5) * 160,
+    vy: 150 + Math.random() * 250,
+    r: 6 + Math.random() * 8,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    life: 4 + Math.random() * 2,
+    gravity: 60,
+    rot: Math.random() * 6,
+    square: true,
+  }));
+  runParticles(particles, 6000);
+  app.insertAdjacentHTML('beforeend', `<div class="result clear">CLEAR!</div>`);
+}
+
+// ---------- 全画面 ----------
+
+function toggleFullscreen(): void {
+  if (document.fullscreenElement) void document.exitFullscreen();
+  else void document.documentElement.requestFullscreen();
+}
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+});
+window.addEventListener('dblclick', toggleFullscreen);

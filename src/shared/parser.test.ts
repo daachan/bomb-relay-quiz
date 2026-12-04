@@ -1,0 +1,124 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { Game } from './game';
+import { matches } from './judge';
+import { parseQuizSet } from './parser';
+
+const parse = (text: string, files: string[] = []) =>
+  parseQuizSet({ id: 'test', text, files, imageUrl: (p) => `/questions/test/${p}` });
+
+/** 読みの問題を n 問つくる */
+function readingSet(n: number): string {
+  const qs = Array.from({ length: n }, (_, i) => `問題: 読みは？\n漢字: 承る\n穴埋め: xxxxる\n答え: うけたまわ${i}`);
+  return `形式: 読み\n\n---\n\n${qs.join('\n\n---\n\n')}\n`;
+}
+
+describe('parseQuizSet', () => {
+  it('同梱のサンプルがエラーなしで読める', () => {
+    for (const id of ['sample', 'sample-words']) {
+      const text = fs.readFileSync(path.resolve(import.meta.dirname, `../../questions/${id}/questions.txt`), 'utf-8');
+      const set = parseQuizSet({ id, text, files: [], imageUrl: (p) => p });
+      expect(set.errors).toEqual([]);
+    }
+  });
+
+  it('穴埋めの x を 〇 にする', () => {
+    const set = parse(readingSet(5));
+    expect(set.errors).toEqual([]);
+    expect(set.questions[0].blankDisplay).toBe('〇〇〇〇る');
+    expect(set.questions[0].kanji).toBe('承る');
+  });
+
+  it('問題数が 5・10 以外ならエラー', () => {
+    expect(parse(readingSet(10)).errors).toEqual([]);
+    expect(parse(readingSet(4)).errors.length).toBeGreaterThan(0);
+    expect(parse(readingSet(15)).errors.length).toBeGreaterThan(0);
+  });
+
+  it('形式がない・知らない形式ならエラー', () => {
+    expect(parse('タイトル: a\n---\n問題: b').errors.length).toBeGreaterThan(0);
+    expect(parse('形式: 四択\n---\n問題: b').errors.length).toBeGreaterThan(0);
+  });
+
+  it('画像が見つからなければエラー、見つかれば URL にする', () => {
+    const body = Array.from({ length: 5 }, () => '画像: images/a.png\n穴埋め: xxx晶子\n答え: 与謝野').join('\n---\n');
+    const text = `形式: 画像穴埋め\n---\n${body}`;
+    expect(parse(text).errors.some((e) => e.message.includes('画像が見つかりません'))).toBe(true);
+    const ok = parse(text, ['images/a.png']);
+    expect(ok.errors).toEqual([]);
+    expect(ok.questions[0].imageUrl).toBe('/questions/test/images/a.png');
+    expect(ok.questions[0].blankDisplay).toBe('〇〇〇晶子');
+  });
+
+  it('穴がない・必須項目がないとエラーに行番号がつく', () => {
+    const set = parse('形式: 読み\n---\n漢字: 承る\n穴埋め: うけたまわる\n答え: うけたまわ');
+    const blankErr = set.errors.find((e) => e.message.includes('穴'));
+    expect(blankErr?.line).toBe(4);
+  });
+
+  it('言葉あつめ：別表記を / でまとめ、数が足りなければエラー', () => {
+    const set = parse('形式: 言葉あつめ\n---\n問題: お題\n問題数: 5\n答え: みかん/蜜柑, a, b, c, d');
+    expect(set.errors).toEqual([]);
+    expect(set.wordGame?.words[0].forms).toEqual(['みかん', '蜜柑']);
+    expect(parse('形式: 言葉あつめ\n---\n問題: お題\n問題数: 5\n答え: a, b').errors.length).toBeGreaterThan(0);
+    expect(parse('形式: 言葉あつめ\n---\n問題: お題\n問題数: 7\n答え: a,b,c,d,e,f,g').errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe('matches', () => {
+  it('前後の空白と全角英数字だけそろえる', () => {
+    expect(matches(' Ｈ２Ｏ ', ['H2O'])).toBe(true);
+    expect(matches('うけたまわ', ['うけたまわ'])).toBe(true);
+    expect(matches('ウケタマワ', ['うけたまわ'])).toBe(false);
+    expect(matches('', [''])).toBe(false);
+  });
+});
+
+describe('Game', () => {
+  it('正解で爆弾が次の人へ。全問正解でクリア', () => {
+    const game = new Game(parse(readingSet(5)));
+    expect(game.timeLimitMs).toBe(30000);
+    expect(game.answerFill(1, 'ちがう')).toBe('wrong');
+    expect(game.holder).toBe(0);
+    expect(game.answerFill(1, 'うけたまわ0')).toBe('correct');
+    expect(game.holder).toBe(1);
+    expect(game.answerFill(1, 'うけたまわ0')).toBe('ignored');
+    for (let i = 2; i <= 5; i++) game.answerFill(i, `うけたまわ${i - 1}`);
+    expect(game.status).toBe('clear');
+    expect(game.holder).toBe(4);
+  });
+
+  it('10 問なら 60 秒で、5 人を 2 周する', () => {
+    const game = new Game(parse(readingSet(10)));
+    expect(game.timeLimitMs).toBe(60000);
+    for (let i = 1; i <= 6; i++) game.answerFill(i, `うけたまわ${i - 1}`);
+    expect(game.holder).toBe(1);
+  });
+
+  it('時間切れで GAME OVER。一時停止中は時間が減らない', () => {
+    const game = new Game(parse(readingSet(5)));
+    game.paused = true;
+    game.tick(40000);
+    expect(game.remainingMs).toBe(30000);
+    game.paused = false;
+    game.tick(40000);
+    expect(game.status).toBe('gameover');
+    expect(game.answerFill(1, 'うけたまわ0')).toBe('ignored');
+  });
+
+  it('言葉あつめ：別表記も 1 語、同じ言葉は不正解', () => {
+    const game = new Game(parse('形式: 言葉あつめ\n---\n問題: お題\n問題数: 5\n答え: みかん/蜜柑, a, b, c, d, e'));
+    expect(game.answerWord('蜜柑')).toBe('correct');
+    expect(game.answerWord('みかん')).toBe('duplicate');
+    expect(game.answerWord('りんご')).toBe('wrong');
+    expect(game.holder).toBe(1);
+  });
+
+  it('管理者コマンド：正解扱い', () => {
+    const game = new Game(parse(readingSet(5)));
+    game.forceCorrect(3);
+    game.forceCorrect();
+    expect([...game.solved].sort()).toEqual([1, 3]);
+  });
+});

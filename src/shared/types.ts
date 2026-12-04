@@ -1,0 +1,70 @@
+// 問題セットとゲームで使う型
+
+/** 問題の形式（.txt の「形式:」に書く値） */
+export type QuizFormat = '画像穴埋め' | '読み' | '言葉あつめ';
+
+export const QUIZ_FORMATS: readonly QuizFormat[] = ['画像穴埋め', '読み', '言葉あつめ'];
+
+/** 1 問ごとの制限時間（ミリ秒） */
+export const MS_PER_QUESTION = 6000;
+
+/** 問題数として認める数 */
+export const ALLOWED_COUNTS: readonly number[] = [5, 10];
+
+/** プレイヤーの人数 */
+export const PLAYER_COUNT = 5;
+
+/** 形式 1・2 の 1 問 */
+export interface FillQuestion {
+  /** 1 から始まる番号（カードに出す） */
+  no: number;
+  /** 問題文（なければ空文字） */
+  prompt: string;
+  /** 形式 1：画像の URL */
+  imageUrl?: string;
+  /** 形式 2：読みを答える漢字 */
+  kanji?: string;
+  /** 穴埋めの表示（x を 〇 に置き換えたもの） */
+  blankDisplay: string;
+  /** 答え（画面に出す正解） */
+  answer: string;
+  /** 正解にする表記すべて（答え ＋ 別解） */
+  accepted: string[];
+}
+
+/** 形式 3 の 1 つの言葉（別表記をまとめたもの） */
+export interface WordEntry {
+  /** 別表記をすべて（例：['みかん', '蜜柑']） */
+  forms: string[];
+}
+
+/** 形式 3 のお題 */
+export interface WordGame {
+  prompt: string;
+  /** 答える数（5 または 10） */
+  count: number;
+  words: WordEntry[];
+}
+
+/** 読み込みエラー */
+export interface ParseError {
+  /** 何行目か（ファイル全体のエラーは 0） */
+  line: number;
+  message: string;
+}
+
+/** 読み込んだ問題セット */
+export interface QuizSet {
+  /** フォルダ名 */
+  id: string;
+  title: string;
+  format: QuizFormat | null;
+  questions: FillQuestion[];
+  wordGame: WordGame | null;
+  errors: ParseError[];
+}
+
+/** 問題セットの問題数（形式 3 は答える数） */
+export function questionCount(set: QuizSet): number {
+  return set.format === '言葉あつめ' ? (set.wordGame?.count ?? 0) : set.questions.length;
+}
