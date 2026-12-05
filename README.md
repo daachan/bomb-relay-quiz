@@ -71,6 +71,7 @@ npm run typecheck  # 型チェック
 | `questions/historical-figures-3/` 〜 `-10/` | 歴史上の人物の肖像画・写真 80 枚（各 10 枚） | パブリックドメイン | Wikimedia Commons（ファイルごとの出典は各セットの `CREDITS.md`） |
 | `questions/composers/` | 作曲家の肖像画・写真 10 枚 | パブリックドメイン | Wikimedia Commons（ファイルごとの出典は [CREDITS.md](questions/composers/CREDITS.md)） |
 | `questions/instruments/` | 楽器の写真 10 枚 | パブリックドメイン・CC0・CC BY・CC BY-SA（画像ごとに違う） | Wikimedia Commons（作者とライセンスは [CREDITS.md](questions/instruments/CREDITS.md)） |
+| `questions/instruments-2/` | 楽器の写真 10 枚 | パブリックドメイン・CC0・CC BY-SA（画像ごとに違う） | Wikimedia Commons（作者とライセンスは [CREDITS.md](questions/instruments-2/CREDITS.md)） |
 | `questions/original-characters/` | オリジナルキャラクターの絵 10 枚（SVG） | このアプリのために作ったもの | `make_images.py` で作る |
 
 アニメなどのキャラクター画像は著作物のため、同梱しない。
