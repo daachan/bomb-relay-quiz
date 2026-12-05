@@ -68,6 +68,7 @@ npm run typecheck  # 型チェック
 | `questions/historical-figures/` | 歴史上の人物の肖像画・写真 10 枚 | パブリックドメイン | Wikimedia Commons（ファイルごとの出典は [CREDITS.md](questions/historical-figures/CREDITS.md)） |
 | `questions/historical-figures-2/` | 歴史上の人物の肖像画・写真 10 枚 | パブリックドメイン | Wikimedia Commons（ファイルごとの出典は [CREDITS.md](questions/historical-figures-2/CREDITS.md)） |
 
+| `questions/historical-figures-3/` 〜 `-10/` | 歴史上の人物の肖像画・写真 80 枚（各 10 枚） | パブリックドメイン | Wikimedia Commons（ファイルごとの出典は各セットの `CREDITS.md`） |
 | `questions/original-characters/` | オリジナルキャラクターの絵 10 枚（SVG） | このアプリのために作ったもの | `make_images.py` で作る |
 
 アニメなどのキャラクター画像は著作物のため、同梱しない。
