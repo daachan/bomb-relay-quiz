@@ -63,6 +63,7 @@ async function loadSets(): Promise<void> {
       return {
         id: r.id,
         title: r.id,
+        prompt: '',
         format: null,
         questions: [],
         wordGame: null,
@@ -293,6 +294,32 @@ function renderSelect(): string {
     </div>`;
 }
 
+/** ①〜⑳ の丸数字 */
+function circled(n: number): string {
+  return n >= 1 && n <= 20 ? String.fromCharCode(0x2460 + n - 1) : `(${n})`;
+}
+
+/** 画面の下の帯に出す問題文 */
+function bannerText(): string {
+  if (!game) return '';
+  const set = game.set;
+  if (set.prompt) return set.prompt;
+  if (set.format === '言葉あつめ') return set.wordGame?.prompt ?? '';
+  if (set.format === '画像穴埋め') return '画像を見て、〇 に入る言葉を答えよ';
+  return '次の漢字の読みを、〇 に入るひらがなで答えよ';
+}
+
+/** ゲーム画面の外枠（上の帯・中身・問題文の帯） */
+function renderBoard(main: string): string {
+  return `
+    <div class="board">
+      ${renderHud()}
+      <div class="board-main">${main}</div>
+      <div class="banner"><div class="banner-inner">Q. ${esc(bannerText())}</div></div>
+      <div class="stripe"></div>
+    </div>`;
+}
+
 function renderHud(): string {
   if (!game) return '';
   const p = PLAYERS[game.holder];
@@ -320,38 +347,66 @@ function formatTime(ms: number): string {
   return (Math.ceil(ms / 100) / 10).toFixed(1) + ' 秒';
 }
 
+/** カードが置かれない空きマス（4 列で並べたときの残り）に置くパネル。5 人の状況を出す */
+function renderSide(count: number, extra = ''): string {
+  const rest = count % 4 === 0 ? 4 : 4 - (count % 4);
+  const lanes = PLAYERS.map((p, i) => {
+    const active = game && i === game.holder;
+    return `<div class="mini-lane ${active ? 'active' : ''}" style="--c:${p.color}">
+        ${active ? '<span class="mini-bomb"></span>' : ''}
+        <span class="mini-no" style="color:${p.ink}">${i + 1}</span>
+      </div>`;
+  }).join('');
+  return `
+    <div class="side" style="grid-column: span ${rest}">
+      ${extra}
+      <div class="mini-lanes">${lanes}</div>
+    </div>`;
+}
+
 function renderGame(): string {
   if (!game) return '';
-  if (game.set.format === '言葉あつめ') return renderHud() + renderWordGame();
+  if (game.set.format === '言葉あつめ') return renderBoard(renderWordGame());
   if (openNo !== null) {
     const q = game.set.questions.find((x) => x.no === openNo);
-    if (q) return renderHud() + renderAnswer(q);
+    if (q) return renderBoard(renderAnswer(q));
   }
   const cards = game.set.questions
     .map((q) => {
-      const solved = game!.solved.has(q.no);
+      const by = game!.solvedBy.get(q.no);
+      const solved = by !== undefined;
+      const answer = solved
+        ? `<div class="card-answer" style="color:${PLAYERS[by].color}">${esc(q.answer)}</div>`
+        : '';
       return `
         <button class="qcard ${solved ? 'solved' : ''}" data-q="${q.no}" ${solved ? 'disabled' : ''}>
-          <span class="no">${q.no}</span>
+          <span class="no">${circled(q.no)}</span>
           ${renderQuestionBody(q)}
+          ${answer}
         </button>`;
     })
     .join('');
-  return `${renderHud()}<div class="cards n${game.set.questions.length}">${cards}</div>`;
+  const rows = Math.ceil((game.set.questions.length + 1) / 4);
+  return renderBoard(
+    `<div class="cards" style="grid-template-rows: repeat(${rows}, 1fr)">${cards}${renderSide(game.set.questions.length)}</div>`,
+  );
 }
 
-/** 問題そのもの（画像または漢字 ＋ 穴埋め） */
+/** 問題そのもの（画像または漢字 ＋ 穴埋め ＋ ヒント） */
 function renderQuestionBody(q: FillQuestion): string {
   const head = q.imageUrl ? `<img src="${esc(q.imageUrl)}" alt="" />` : `<div class="kanji">${esc(q.kanji ?? '')}</div>`;
-  return `${head}<div class="blank">${esc(q.blankDisplay)}</div>`;
+  const hint = q.hint ? `<div class="q-hint">(${esc(q.hint)})</div>` : '';
+  return `${head}<div class="blank">${esc(q.blankDisplay)}</div>${hint}`;
 }
 
 function renderAnswer(q: FillQuestion): string {
   return `
     <div class="answer" id="answer-panel">
-      <div class="answer-no">問題 ${q.no}</div>
-      ${q.prompt ? `<div class="prompt">${esc(q.prompt)}</div>` : ''}
-      ${renderQuestionBody(q)}
+      <div class="answer-card">
+        <span class="no">${circled(q.no)}</span>
+        ${q.prompt ? `<div class="prompt">${esc(q.prompt)}</div>` : ''}
+        ${renderQuestionBody(q)}
+      </div>
       <div class="answer-row">
         <button class="btn btn-sub" data-action="back">← 戻る</button>
         <input class="answer-input" id="answer-input" autocomplete="off" placeholder="〇 に入る言葉" />
@@ -364,17 +419,17 @@ function renderWordGame(): string {
   const wg = game!.set.wordGame!;
   const slots = Array.from({ length: wg.count }, (_, i) => {
     const a = game!.wordAnswers[i];
-    if (!a) return `<div class="slot">${i + 1}</div>`;
-    const p = PLAYERS[i % PLAYERS.length];
-    return `<div class="slot filled" style="border-color:${p.color}">${esc(a.text)}</div>`;
+    const text = a
+      ? `<div class="card-answer" style="color:${PLAYERS[i % PLAYERS.length].color}">${esc(a.text)}</div>`
+      : `<div class="slot-empty">？</div>`;
+    return `<div class="qcard slot ${a ? 'filled' : ''}"><span class="no">${circled(i + 1)}</span>${text}</div>`;
   }).join('');
-  return `
-    <div class="answer" id="answer-panel">
-      <div class="prompt" style="color:var(--text);font-size:44px">${esc(wg.prompt)}</div>
-      <div class="slots">${slots}</div>
-      <input class="answer-input" id="answer-input" autocomplete="off" placeholder="言葉を入力" />
-      <div class="hint">Enter で答える</div>
+  const input = `
+    <div class="side-input" id="answer-panel">
+      <input class="answer-input" id="answer-input" autocomplete="off" placeholder="言葉を入力して Enter" />
     </div>`;
+  const rows = Math.ceil((wg.count + 1) / 4);
+  return `<div class="cards" style="grid-template-rows: repeat(${rows}, 1fr)">${slots}${renderSide(wg.count, input)}</div>`;
 }
 
 function renderResult(): string {

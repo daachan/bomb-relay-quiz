@@ -112,7 +112,7 @@ function parseFillQuestion(
 ): FillQuestion | null {
   const before = errors.length;
   const extraKey = format === '画像穴埋め' ? '画像' : '漢字';
-  const r = reader(block, ['問題', extraKey, '穴埋め', '答え', '別解'], errors);
+  const r = reader(block, ['問題', extraKey, '穴埋め', '答え', '別解', 'ヒント'], errors);
   const extra = r.require(extraKey);
   const blank = r.require('穴埋め');
   const answer = r.require('答え');
@@ -137,6 +137,7 @@ function parseFillQuestion(
     no,
     prompt: r.get('問題')?.value ?? '',
     imageUrl,
+    hint: r.get('ヒント')?.value ?? '',
     kanji: format === '読み' ? extra?.value : undefined,
     blankDisplay: blank.value.split(BLANK_MARK).join(BLANK_DISPLAY),
     answer: answer.value,
@@ -192,7 +193,7 @@ export function parseQuizSet(opts: ParseOptions): QuizSet {
   const questionBlocks = bodyBlocks.filter((b) => b.fields.length > 0);
 
   // セットの情報
-  const header = reader(headerBlock, ['形式', 'タイトル'], errors);
+  const header = reader(headerBlock, ['形式', 'タイトル', '問題'], errors);
   const formatField = header.require('形式');
   let format: QuizFormat | null = null;
   if (formatField) {
@@ -207,7 +208,9 @@ export function parseQuizSet(opts: ParseOptions): QuizSet {
   }
   const title = header.get('タイトル')?.value || opts.id;
 
-  const set: QuizSet = { id: opts.id, title, format, questions: [], wordGame: null, errors };
+  const prompt = header.get('問題')?.value ?? '';
+
+  const set: QuizSet = { id: opts.id, title, prompt, format, questions: [], wordGame: null, errors };
   if (!format) return set;
 
   if (format === '言葉あつめ') {

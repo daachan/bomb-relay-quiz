@@ -24,6 +24,8 @@ export interface FillQuestion {
   imageUrl?: string;
   /** 形式 2：読みを答える漢字 */
   kanji?: string;
+  /** ヒント（カードに小さく出す。なければ空文字） */
+  hint: string;
   /** 穴埋めの表示（x を 〇 に置き換えたもの） */
   blankDisplay: string;
   /** 答え（画面に出す正解） */
@@ -58,6 +60,8 @@ export interface QuizSet {
   /** フォルダ名 */
   id: string;
   title: string;
+  /** 画面の下の帯に出す問題文（セットの情報の「問題:」。なければ空文字） */
+  prompt: string;
   format: QuizFormat | null;
   questions: FillQuestion[];
   wordGame: WordGame | null;

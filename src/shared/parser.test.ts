@@ -30,6 +30,15 @@ describe('parseQuizSet', () => {
     expect(set.questions[0].kanji).toBe('承る');
   });
 
+  it('セットの「問題:」とヒントを読む', () => {
+    const text = readingSet(5).replace('形式: 読み', '形式: 読み\n問題: 読みを答えよ').replace('答え: うけたまわ0', '答え: うけたまわ0\nヒント: 頭文字う');
+    const set = parse(text);
+    expect(set.errors).toEqual([]);
+    expect(set.prompt).toBe('読みを答えよ');
+    expect(set.questions[0].hint).toBe('頭文字う');
+    expect(set.questions[1].hint).toBe('');
+  });
+
   it('問題数が 5・10 以外ならエラー', () => {
     expect(parse(readingSet(10)).errors).toEqual([]);
     expect(parse(readingSet(4)).errors.length).toBeGreaterThan(0);

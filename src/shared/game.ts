@@ -24,6 +24,8 @@ export class Game {
   status: GameStatus = 'playing';
   /** 正解済みの問題番号（形式 1・2） */
   readonly solved = new Set<number>();
+  /** 問題番号 → 正解したプレイヤー（0〜4）（形式 1・2） */
+  readonly solvedBy = new Map<number, number>();
   /** 答えた言葉（形式 3） */
   readonly wordAnswers: WordAnswer[] = [];
 
@@ -104,6 +106,7 @@ export class Game {
   }
 
   private markSolved(no: number): void {
+    this.solvedBy.set(no, this.holder);
     this.solved.add(no);
     this.checkClear();
   }
