@@ -98,11 +98,19 @@ describe('Game', () => {
     expect(game.holder).toBe(4);
   });
 
-  it('10 問なら 120 秒で、5 人を 2 周する', () => {
+  it('10 問なら 120 秒で、1→2→3→4→5→5→4→3→2→1 の順に回る', () => {
     const game = new Game(parse(readingSet(10)));
     expect(game.timeLimitMs).toBe(120000);
-    for (let i = 1; i <= 6; i++) game.answerFill(i, `うけたまわ${i - 1}`);
-    expect(game.holder).toBe(1);
+    const order = [game.holder];
+    for (let i = 1; i <= 9; i++) {
+      game.answerFill(i, `うけたまわ${i - 1}`);
+      order.push(game.holder);
+    }
+    expect(order.map((p) => p + 1)).toEqual([1, 2, 3, 4, 5, 5, 4, 3, 2, 1]);
+    game.answerFill(10, 'うけたまわ9');
+    expect(game.status).toBe('clear');
+    expect(game.holder).toBe(0);
+    expect(game.solvedBy.get(6)).toBe(4);
   });
 
   it('時間切れで GAME OVER。一時停止中は時間が減らない', () => {

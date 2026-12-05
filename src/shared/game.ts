@@ -3,6 +3,20 @@
 import { matches, normalize } from './judge';
 import { MS_PER_QUESTION, PLAYER_COUNT, questionCount, type QuizSet } from './types';
 
+/**
+ * 爆弾を回す順番：1 → 2 → 3 → 4 → 5 → 5 → 4 → 3 → 2 → 1（プレイヤー番号 0〜4 で持つ）
+ * 5 の人は 2 回続けて答える。10 問のときはこの 1 周でちょうど終わる
+ */
+export const PASS_ORDER: readonly number[] = [
+  ...Array.from({ length: PLAYER_COUNT }, (_, i) => i),
+  ...Array.from({ length: PLAYER_COUNT }, (_, i) => PLAYER_COUNT - 1 - i),
+];
+
+/** k 問正解したあとに爆弾を持っている人（k = 0 なら最初の人） */
+export function holderAt(k: number): number {
+  return PASS_ORDER[((k % PASS_ORDER.length) + PASS_ORDER.length) % PASS_ORDER.length];
+}
+
 export type AnswerResult = 'correct' | 'wrong' | 'duplicate' | 'ignored';
 
 /** 言葉あつめで答えた言葉 */
@@ -44,8 +58,8 @@ export class Game {
   /** 爆弾を持っているプレイヤー（0〜4） */
   get holder(): number {
     // クリアしたら、最後に正解した人のところで止める（次の人へは移さない）
-    if (this.status === 'clear') return (this.solvedCount - 1) % PLAYER_COUNT;
-    return this.solvedCount % PLAYER_COUNT;
+    if (this.status === 'clear') return holderAt(this.solvedCount - 1);
+    return holderAt(this.solvedCount);
   }
 
   get active(): boolean {

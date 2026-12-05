@@ -2,7 +2,7 @@
 // ゲームの状態はこの画面が持ち、爆弾画面へ送る
 
 import { openChannel, type Message, type Phase, type Snapshot } from '../shared/channel';
-import { Game, type AnswerResult } from '../shared/game';
+import { Game, holderAt, type AnswerResult } from '../shared/game';
 import { parseQuizSet } from '../shared/parser';
 import { esc, PLAYERS } from '../shared/players';
 import { sound, unlockAudio } from '../shared/sound';
@@ -170,7 +170,7 @@ function handleResult(result: AnswerResult, panel: HTMLElement | null): void {
   if (!game || result === 'ignored') return;
   if (result === 'correct') {
     const to = game.holder;
-    const from = (to + PLAYERS.length - 1) % PLAYERS.length;
+    const from = holderAt(game.solvedCount - 1);
     sound.correct();
     flash('ok');
     if (game.status !== 'clear') send({ type: 'pass', from, to });
@@ -420,7 +420,7 @@ function renderWordGame(): string {
   const slots = Array.from({ length: wg.count }, (_, i) => {
     const a = game!.wordAnswers[i];
     const text = a
-      ? `<div class="card-answer" style="color:${PLAYERS[i % PLAYERS.length].color}">${esc(a.text)}</div>`
+      ? `<div class="card-answer" style="color:${PLAYERS[holderAt(i)].color}">${esc(a.text)}</div>`
       : `<div class="slot-empty">？</div>`;
     return `<div class="qcard slot ${a ? 'filled' : ''}"><span class="no">${circled(i + 1)}</span>${text}</div>`;
   }).join('');
