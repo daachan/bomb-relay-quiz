@@ -402,8 +402,9 @@ function renderGame(): string {
 function renderSolvedAnswer(q: FillQuestion, color: string): string {
   // 別解で答えたときは、その答えを出す（例：xxxコ に「モロッ」→ モロッコ）
   const solved = game?.solvedText.get(q.no) ?? q.answer;
-  // 大文字・小文字だけが違う別解（例：yシャツ）で答えたときは、正式な表記で出す
-  const text = solved.toLowerCase() === q.answer.toLowerCase() ? q.answer : solved;
+  // 大文字・小文字やひらがな・カタカナだけが違う別解（例：yシャツ、ッシー）で答えたときは、正式な表記で出す
+  const fold = (t: string) => t.toLowerCase().replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+  const text = fold(solved) === fold(q.answer) ? q.answer : solved;
   if (game?.set.format === '文字穴埋め') {
     // 穴 1 つに答えの 1 文字ずつを入れて、言葉全体を出す（x の数＝答えの文字数なので、そのまま入る）
     const letters = [...text];
