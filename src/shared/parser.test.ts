@@ -80,6 +80,17 @@ describe('parseQuizSet', () => {
     expect(parse(`形式: 対応\n---\n${noHeading}`).errors.some((e) => e.message.includes('見出し'))).toBe(true);
   });
 
+  it('画像穴埋め：穴埋めを書かなければ、答え全体を「？」の箱 1 つで出す', () => {
+    const body = Array.from({ length: 5 }, () => '画像: images/a.png\n答え: ねこ').join('\n---\n');
+    const set = parse(`形式: 画像穴埋め\n---\n${body}`, ['images/a.png']);
+    expect(set.errors).toEqual([]);
+    expect(set.questions[0].wholeAnswer).toBe(true);
+    expect(set.questions[0].imageUrl).toBe('/questions/test/images/a.png');
+    // 穴埋めを書いたときは、これまでどおり
+    const withBlank = Array.from({ length: 5 }, () => '画像: images/a.png\n穴埋め: xxこ\n答え: ねっ').join('\n---\n');
+    expect(parse(`形式: 画像穴埋め\n---\n${withBlank}`, ['images/a.png']).questions[0].wholeAnswer).toBeUndefined();
+  });
+
   it('問題数が 5・10 以外ならエラー', () => {
     expect(parse(readingSet(10)).errors).toEqual([]);
     expect(parse(readingSet(4)).errors.length).toBeGreaterThan(0);

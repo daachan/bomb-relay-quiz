@@ -41,6 +41,8 @@ export interface FillQuestion {
   blankParts: BlankPart[];
   /** 穴埋めを文字だけで書いたもの（x のかたまりを ？ にしたもの。結果画面などで使う） */
   blankDisplay: string;
+  /** 答え全体を「？」の箱 1 つで出すか（対応、または「穴埋め:」を書かない画像穴埋め） */
+  wholeAnswer?: boolean;
   /** 答え（画面に出す正解） */
   answer: string;
   /** 正解にする表記すべて（答え ＋ 別解） */

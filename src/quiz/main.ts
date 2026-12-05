@@ -426,6 +426,11 @@ function renderQuestionBody(q: FillQuestion): string {
     const long = [...q.heading].length > 6 ? ' long' : '';
     return `<div class="heading${long}">${esc(q.heading)}</div><div class="pair-arrow">▼</div><div class="blank"><span class="blank-box pair"><span>?</span></span></div>${hint}`;
   }
+  // 「穴埋め:」を書かない画像穴埋め：画像の下に「？」の箱 1 つ（答えの文字数は見せない）
+  if (q.wholeAnswer && q.imageUrl) {
+    const hint = q.hint ? `<div class="q-hint">(${esc(q.hint)})</div>` : '';
+    return `<img src="${esc(q.imageUrl)}" alt="" /><div class="blank"><span class="blank-box pair"><span>?</span></span></div>${hint}`;
+  }
   // 画像 → 漢字 → なし（文字穴埋めは穴埋めの文字だけを大きく出す）
   const head = q.imageUrl
     ? `<img src="${esc(q.imageUrl)}" alt="" />`
@@ -455,7 +460,7 @@ function renderAnswer(q: FillQuestion): string {
       </div>
       <div class="answer-row">
         <button class="btn btn-sub" data-action="back">← 戻る</button>
-        <input class="answer-input" id="answer-input" autocomplete="off" placeholder="${game?.set.format === '対応' ? '答えを入力' : '？ に入る言葉'}" />
+        <input class="answer-input" id="answer-input" autocomplete="off" placeholder="${q.wholeAnswer ? '答えを入力' : '？ に入る言葉'}" />
       </div>
       <div class="hint">Enter で答える ／ Esc で戻る</div>
     </div>`;
@@ -485,7 +490,7 @@ function renderResult(): string {
   if (!clear && game.set.format !== '言葉あつめ') {
     const rest = game.set.questions.filter((q) => !game!.solved.has(q.no));
     answers = `<div class="result-answers">${rest
-      .map((q) => `${q.no}. ${esc(q.heading ?? q.kanji ?? '')} ${q.heading !== undefined ? '' : esc(q.blankDisplay)} → <b style="color:var(--text)">${esc(q.answer)}</b>`)
+      .map((q) => `${q.no}. ${esc(q.heading ?? q.kanji ?? '')} ${q.wholeAnswer ? '' : esc(q.blankDisplay)} → <b style="color:var(--text)">${esc(q.answer)}</b>`)
       .join('<br />')}</div>`;
   }
   const left = clear ? `<div class="result-stats">残り ${formatTime(game.remainingMs)}</div>` : '';

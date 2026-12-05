@@ -167,7 +167,9 @@ function parseFillQuestion(
   const keys = isPair ? ['問題', '答え', '別解', 'ヒント'] : ['問題', '穴埋め', '答え', '別解', 'ヒント'];
   const r = reader(block, extraKey ? [...keys, extraKey] : keys, errors);
   const extra = extraKey ? r.require(extraKey) : undefined;
-  const blank = isPair ? { key: '穴埋め', value: BLANK_MARK, line: block.startLine } : r.require('穴埋め');
+  // 画像穴埋めは「穴埋め:」を省略できる（省略すると、答え全体を「？」の箱 1 つで出す。例：キャラクターの名前）
+  const wholeAnswer = isPair || (format === '画像穴埋め' && !r.get('穴埋め'));
+  const blank = wholeAnswer ? { key: '穴埋め', value: BLANK_MARK, line: block.startLine } : r.require('穴埋め');
   const answer = r.require('答え');
   const alt = r.get('別解');
 
@@ -214,7 +216,8 @@ function parseFillQuestion(
     kanji: format === '読み' ? extra?.value : undefined,
     heading: isPair ? extra?.value : undefined,
     blankParts: format === '文字穴埋め' ? splitBlankPerChar(blank.value, answer.value) : splitBlank(blank.value),
-    blankDisplay: isPair ? '？' : blank.value.replace(/x+/g, '？'),
+    blankDisplay: wholeAnswer ? '？' : blank.value.replace(/x+/g, '？'),
+    wholeAnswer: wholeAnswer || undefined,
     answer: answer.value,
     accepted: [answer.value, ...alts],
   };
