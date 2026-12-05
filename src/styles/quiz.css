@@ -116,6 +116,9 @@
 .qcard.solved .heading.long { font-size: 1.8vh; }
 /* 名前を丸ごと答える画像問題：画像を大きく、「？」の箱を低く */
 .qcard img.big { max-height: 74%; }
+/* ヒントもあるときは、その 1 行ぶん画像を小さくする */
+.qcard img.big:has(~ .q-hint) { max-height: 56%; }
+.answer-card img.big:has(~ .q-hint) { max-height: 28vh; }
 .qcard .blank:has(.pair):is(img.big + *) { font-size: 2.6vh; width: 70%; }
 .answer-card img.big { max-height: 32vh; }
 .qcard.solved img.big { max-height: 56%; }
