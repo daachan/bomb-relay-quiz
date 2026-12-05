@@ -6,7 +6,7 @@ import { Game, holderAt, type AnswerResult } from '../shared/game';
 import { parseQuizSet } from '../shared/parser';
 import { esc, PLAYERS } from '../shared/players';
 import { sound, unlockAudio } from '../shared/sound';
-import { MS_PER_QUESTION, questionCount, type FillQuestion, type QuizSet } from '../shared/types';
+import { MS_PER_QUESTION, URGENT_MS, questionCount, type FillQuestion, type QuizSet } from '../shared/types';
 
 const app = document.getElementById('app')!;
 
@@ -151,7 +151,7 @@ function frame(now: number): void {
     const sec = Math.ceil(game.remainingMs / 1000);
     if (sec !== lastSecond && game.active) {
       lastSecond = sec;
-      if (sec > 0) sound.tick(sec <= 5);
+      if (sec > 0) sound.tick(sec <= URGENT_MS / 1000);
     }
     updateHud();
     if (game.status === 'gameover') finish();
@@ -342,7 +342,7 @@ function updateHud(): void {
   const el = document.getElementById('hud-time');
   if (el) {
     el.textContent = formatTime(game.remainingMs);
-    el.classList.toggle('urgent', game.remainingMs <= 5000);
+    el.classList.toggle('urgent', game.remainingMs <= URGENT_MS);
   }
 }
 

@@ -100,6 +100,15 @@
 }
 .bomb.hop { animation: hop 0.55s ease-out; }
 .bomb.nervous svg { animation: tremble 0.12s infinite; }
+
+/* 残り 10 秒から：体が赤く点滅する（5 秒からは速く） */
+.bomb.alarm .bomb-body { animation: alarm 0.5s steps(1, end) infinite; }
+.bomb.alarm.nervous .bomb-body { animation-duration: 0.25s; }
+.bomb.alarm { filter: drop-shadow(0 0 3vh rgba(255, 40, 60, 0.7)); }
+@keyframes alarm {
+  0% { fill: #e0202f; }
+  50% { fill: #262c5c; }
+}
 @keyframes hop {
   0% { margin-top: 0; }
   45% { margin-top: -10vh; }

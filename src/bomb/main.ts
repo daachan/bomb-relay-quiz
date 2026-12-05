@@ -2,6 +2,7 @@
 
 import { openChannel, type Message, type Snapshot } from '../shared/channel';
 import { esc, PLAYERS } from '../shared/players';
+import { URGENT_MS } from '../shared/types';
 
 const app = document.getElementById('app')!;
 
@@ -38,33 +39,29 @@ function onMessage(msg: Message): void {
 
 // ---------- 絵（オリジナルのキャラクター） ----------
 
-/** 爆弾のキャラクター。worried なら困り顔と汗 */
-function bombSvg(worried: boolean): string {
-  const brows = worried
-    ? `<path d="M70 98 L92 106" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
-       <path d="M150 98 L128 106" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`
-    : '';
-  const mouth = worried
-    ? `<path d="M96 156 Q110 146 124 156" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`
-    : `<path d="M94 148 Q110 162 126 148" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`;
-  const sweat = worried
-    ? `<path d="M170 92 Q178 108 170 116 Q162 108 170 92 Z" fill="#7fd4ff"/>`
-    : '';
+/**
+ * 爆弾のキャラクター
+ * alarm（残り 10 秒から）：顔のかわりに残り秒数を大きく出し、体が赤く点滅する（点滅は CSS）
+ */
+function bombSvg(alarm: boolean): string {
+  const face = alarm
+    ? `<text class="bomb-count" id="bomb-count" x="110" y="168" text-anchor="middle" font-size="104" font-weight="900"
+         font-family="'Hiragino Sans', sans-serif" fill="#fff" stroke="#3a0008" stroke-width="6" paint-order="stroke"></text>
+       <path d="M176 84 Q184 100 176 108 Q168 100 176 84 Z" fill="#7fd4ff"/>`
+    : `<path d="M30 140 Q110 168 190 140" stroke="#ff8a1f" stroke-width="12" fill="none"/>
+       <circle cx="84" cy="118" r="10" fill="#fff"/>
+       <circle cx="136" cy="118" r="10" fill="#fff"/>
+       <circle cx="86" cy="120" r="5" fill="#11143a"/>
+       <circle cx="134" cy="120" r="5" fill="#11143a"/>
+       <path d="M94 148 Q110 162 126 148" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>`;
   return `
   <svg viewBox="0 0 220 230" xmlns="http://www.w3.org/2000/svg">
     <path d="M118 40 C120 22 140 14 152 22 C162 28 160 40 170 40" stroke="#c8925a" stroke-width="7" fill="none" stroke-linecap="round"/>
     <rect x="92" y="34" width="36" height="24" rx="6" fill="#4a5180"/>
-    <circle cx="110" cy="132" r="84" fill="#262c5c"/>
+    <circle class="bomb-body" cx="110" cy="132" r="84" fill="#262c5c"/>
     <circle cx="110" cy="132" r="84" fill="none" stroke="#11143a" stroke-width="6"/>
-    <path d="M30 140 Q110 168 190 140" stroke="#ff8a1f" stroke-width="12" fill="none"/>
     <ellipse cx="72" cy="88" rx="22" ry="12" fill="#ffffff" opacity="0.22" transform="rotate(-30 72 88)"/>
-    ${brows}
-    <circle cx="84" cy="118" r="10" fill="#fff"/>
-    <circle cx="136" cy="118" r="10" fill="#fff"/>
-    <circle cx="86" cy="120" r="5" fill="#11143a"/>
-    <circle cx="134" cy="120" r="5" fill="#11143a"/>
-    ${mouth}
-    ${sweat}
+    ${face}
   </svg>`;
 }
 
@@ -86,8 +83,8 @@ function playerSvg(color: string, ink: string, no: number): string {
 function build(prev: Snapshot | null): void {
   if (!state) return;
   const s = state;
-  // 描き直した爆弾は普通の顔から始まるので、表情の記録も戻す
-  wasWorried = false;
+  // 描き直した爆弾は普通の顔から始まるので、点滅の記録も戻す
+  wasAlarm = false;
   switch (s.phase) {
     case 'title':
     case 'select':
@@ -246,7 +243,7 @@ function remainingNow(): number {
   return Math.max(0, state.remainingMs - (Date.now() - state.sentAt));
 }
 
-let wasWorried = false;
+let wasAlarm = false;
 
 function frame(): void {
   if (state && (state.phase === 'playing' || state.phase === 'countdown')) {
@@ -258,18 +255,25 @@ function frame(): void {
     const progress = document.getElementById('progress');
     if (time) {
       time.textContent = (Math.ceil(remaining / 100) / 10).toFixed(1);
-      time.classList.toggle('urgent', remaining <= 5000);
+      time.classList.toggle('urgent', remaining <= URGENT_MS);
     }
     if (rope) rope.style.width = `${ratio * 100}%`;
     if (spark) spark.style.left = `${ratio * 100}%`;
     if (progress) progress.textContent = `${state.solved} / ${state.total}`;
 
-    const worried = remaining <= 5000;
+    // 残り 10 秒から：爆弾が赤く点滅して、残り秒数を出す。残り 5 秒からは点滅が速くなり、震える
+    const alarm = remaining <= URGENT_MS && state.phase === 'playing';
     const bomb = document.getElementById('bomb');
-    if (bomb && worried !== wasWorried) {
-      bomb.innerHTML = bombSvg(worried);
-      bomb.classList.toggle('nervous', worried);
-      wasWorried = worried;
+    if (bomb && alarm !== wasAlarm) {
+      bomb.innerHTML = bombSvg(alarm);
+      bomb.classList.toggle('alarm', alarm);
+      wasAlarm = alarm;
+    }
+    if (bomb && alarm) {
+      bomb.classList.toggle('nervous', remaining <= 5000);
+      const count = document.getElementById('bomb-count');
+      const sec = String(Math.ceil(remaining / 1000));
+      if (count && count.textContent !== sec) count.textContent = sec;
     }
     // 爆弾は残り時間にあわせて毎フレーム下がっていく（持ち主が変わったら横にも移る）
     placeBomb();
