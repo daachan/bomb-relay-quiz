@@ -6,7 +6,7 @@ export type QuizFormat = '画像穴埋め' | '読み' | '言葉あつめ';
 export const QUIZ_FORMATS: readonly QuizFormat[] = ['画像穴埋め', '読み', '言葉あつめ'];
 
 /** 1 問ごとの制限時間（ミリ秒） */
-export const MS_PER_QUESTION = 10000;
+export const MS_PER_QUESTION = 1000;
 
 /** 残りがこの時間を切ったら「緊迫」の演出にする（ミリ秒） */
 export const URGENT_MS = 10000;
