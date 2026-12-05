@@ -99,7 +99,7 @@ describe('matches', () => {
 describe('Game', () => {
   it('正解で爆弾が次の人へ。全問正解でクリア', () => {
     const game = new Game(parse(readingSet(5)));
-    expect(game.timeLimitMs).toBe(60000);
+    expect(game.timeLimitMs).toBe(50000);
     expect(game.answerFill(1, 'ちがう')).toBe('wrong');
     expect(game.holder).toBe(0);
     expect(game.answerFill(1, 'うけたまわ0')).toBe('correct');
@@ -110,9 +110,9 @@ describe('Game', () => {
     expect(game.holder).toBe(4);
   });
 
-  it('10 問なら 120 秒で、1→2→3→4→5→5→4→3→2→1 の順に回る', () => {
+  it('10 問なら 100 秒で、1→2→3→4→5→5→4→3→2→1 の順に回る', () => {
     const game = new Game(parse(readingSet(10)));
-    expect(game.timeLimitMs).toBe(120000);
+    expect(game.timeLimitMs).toBe(100000);
     const order = [game.holder];
     for (let i = 1; i <= 9; i++) {
       game.answerFill(i, `うけたまわ${i - 1}`);
@@ -129,7 +129,7 @@ describe('Game', () => {
     const game = new Game(parse(readingSet(5)));
     game.paused = true;
     game.tick(70000);
-    expect(game.remainingMs).toBe(60000);
+    expect(game.remainingMs).toBe(50000);
     game.paused = false;
     game.tick(70000);
     expect(game.status).toBe('gameover');
