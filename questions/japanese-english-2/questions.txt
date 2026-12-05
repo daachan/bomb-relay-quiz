@@ -1,0 +1,66 @@
+# 日本語を英語（英単語）に直す（10 問・後半ほど難しい）
+# 形式「対応」：見出しに日本語、答えに英単語を書く。大文字でも正解
+
+形式: 対応
+タイトル: 日本語 → 英語 2
+問題: 日本語を英語に直せ
+
+---
+
+見出し: 野菜
+答え: vegetable
+別解: VEGETABLE, Vegetable, vegetables, VEGETABLES, Vegetables
+
+---
+
+見出し: 地震
+答え: earthquake
+別解: EARTHQUAKE, Earthquake, quake, QUAKE, Quake
+
+---
+
+見出し: 辞書
+答え: dictionary
+別解: DICTIONARY, Dictionary
+
+---
+
+見出し: 宇宙
+答え: space
+別解: SPACE, Space, universe, UNIVERSE, Universe, cosmos, COSMOS, Cosmos
+
+---
+
+見出し: 経験
+答え: experience
+別解: EXPERIENCE, Experience
+
+---
+
+見出し: 政府
+答え: government
+別解: GOVERNMENT, Government
+
+---
+
+見出し: 選挙
+答え: election
+別解: ELECTION, Election
+
+---
+
+見出し: 発明
+答え: invention
+別解: INVENTION, Invention
+
+---
+
+見出し: 祖先
+答え: ancestor
+別解: ANCESTOR, Ancestor, ancestors, ANCESTORS, Ancestors
+
+---
+
+見出し: 好奇心
+答え: curiosity
+別解: CURIOSITY, Curiosity

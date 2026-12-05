@@ -1,0 +1,66 @@
+# 日本語を英語（英単語）に直す（10 問・後半ほど難しい）
+# 形式「対応」：見出しに日本語、答えに英単語を書く。大文字でも正解
+
+形式: 対応
+タイトル: 日本語 → 英語
+問題: 日本語を英語に直せ
+
+---
+
+見出し: 犬
+答え: dog
+別解: DOG, Dog
+
+---
+
+見出し: 本
+答え: book
+別解: BOOK, Book
+
+---
+
+見出し: 水
+答え: water
+別解: WATER, Water
+
+---
+
+見出し: 学校
+答え: school
+別解: SCHOOL, School
+
+---
+
+見出し: 友達
+答え: friend
+別解: FRIEND, Friend
+
+---
+
+見出し: 図書館
+答え: library
+別解: LIBRARY, Library
+
+---
+
+見出し: 天気
+答え: weather
+別解: WEATHER, Weather
+
+---
+
+見出し: 誕生日
+答え: birthday
+別解: BIRTHDAY, Birthday
+
+---
+
+見出し: 冒険
+答え: adventure
+別解: ADVENTURE, Adventure
+
+---
+
+見出し: 環境
+答え: environment
+別解: ENVIRONMENT, Environment
