@@ -14,6 +14,9 @@ export const ALLOWED_COUNTS: readonly number[] = [5, 10];
 /** プレイヤーの人数 */
 export const PLAYER_COUNT = 5;
 
+/** 穴埋めの一部分：見せる文字、または穴（size は x の数） */
+export type BlankPart = { kind: 'text'; text: string } | { kind: 'blank'; size: number };
+
 /** 形式 1・2 の 1 問 */
 export interface FillQuestion {
   /** 1 から始まる番号（カードに出す） */
@@ -26,7 +29,9 @@ export interface FillQuestion {
   kanji?: string;
   /** ヒント（カードに小さく出す。なければ空文字） */
   hint: string;
-  /** 穴埋めの表示（x を 〇 に置き換えたもの） */
+  /** 穴埋めの表示を、見せる文字と穴に分けたもの（画面では穴を「？」の四角で描く） */
+  blankParts: BlankPart[];
+  /** 穴埋めを文字だけで書いたもの（x のかたまりを ？ にしたもの。結果画面などで使う） */
   blankDisplay: string;
   /** 答え（画面に出す正解） */
   answer: string;

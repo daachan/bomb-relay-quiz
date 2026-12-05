@@ -200,6 +200,24 @@
 .board .btn-sub { background: #fff; color: var(--ink); border-color: var(--ink); box-shadow: 0 6px 0 #888; }
 .hint { font-size: 2vh; color: #666; }
 
+/* 穴（「？」の四角）。大きさは x の数で決まる */
+.blank { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; }
+.blank-box {
+  display: inline-grid;
+  place-items: center;
+  min-width: calc(var(--n) * 0.9em + 0.4em);
+  height: 1.25em;
+  margin: 0 0.1em;
+  padding: 0 0.2em;
+  background: #ee6b68;
+  border: 0.08em solid #ee6b68;
+  box-shadow: inset 0 0 0 0.06em #fff;
+  color: #fff;
+  font-weight: 900;
+  line-height: 1;
+}
+.blank-box > span { font-size: 0.8em; }
+
 /* 画面全体の色のフラッシュ */
 .flash { position: fixed; inset: 0; pointer-events: none; z-index: 50; animation: flash 0.5s ease-out forwards; }
 .flash.ng { background: rgba(255, 78, 91, 0.45); }

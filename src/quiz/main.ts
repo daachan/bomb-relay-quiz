@@ -305,8 +305,8 @@ function bannerText(): string {
   const set = game.set;
   if (set.prompt) return set.prompt;
   if (set.format === '言葉あつめ') return set.wordGame?.prompt ?? '';
-  if (set.format === '画像穴埋め') return '画像を見て、〇 に入る言葉を答えよ';
-  return '次の漢字の読みを、〇 に入るひらがなで答えよ';
+  if (set.format === '画像穴埋め') return '画像を見て、？ に入る言葉を答えよ';
+  return '次の漢字の読みを、？ に入るひらがなで答えよ';
 }
 
 /** ゲーム画面の外枠（上の帯・中身・問題文の帯） */
@@ -396,7 +396,14 @@ function renderGame(): string {
 function renderQuestionBody(q: FillQuestion): string {
   const head = q.imageUrl ? `<img src="${esc(q.imageUrl)}" alt="" />` : `<div class="kanji">${esc(q.kanji ?? '')}</div>`;
   const hint = q.hint ? `<div class="q-hint">(${esc(q.hint)})</div>` : '';
-  return `${head}<div class="blank">${esc(q.blankDisplay)}</div>${hint}`;
+  const blank = q.blankParts
+    .map((p) =>
+      p.kind === 'text'
+        ? `<span>${esc(p.text)}</span>`
+        : `<span class="blank-box" style="--n:${p.size}"><span>?</span></span>`,
+    )
+    .join('');
+  return `${head}<div class="blank">${blank}</div>${hint}`;
 }
 
 function renderAnswer(q: FillQuestion): string {
@@ -409,7 +416,7 @@ function renderAnswer(q: FillQuestion): string {
       </div>
       <div class="answer-row">
         <button class="btn btn-sub" data-action="back">← 戻る</button>
-        <input class="answer-input" id="answer-input" autocomplete="off" placeholder="〇 に入る言葉" />
+        <input class="answer-input" id="answer-input" autocomplete="off" placeholder="？ に入る言葉" />
       </div>
       <div class="hint">Enter で答える ／ Esc で戻る</div>
     </div>`;

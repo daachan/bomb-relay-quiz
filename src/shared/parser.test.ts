@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Game } from './game';
 import { matches } from './judge';
-import { parseQuizSet } from './parser';
+import { parseQuizSet, splitBlank } from './parser';
 
 const parse = (text: string, files: string[] = []) =>
   parseQuizSet({ id: 'test', text, files, imageUrl: (p) => `/questions/test/${p}` });
@@ -26,7 +26,8 @@ describe('parseQuizSet', () => {
   it('穴埋めの x を 〇 にする', () => {
     const set = parse(readingSet(5));
     expect(set.errors).toEqual([]);
-    expect(set.questions[0].blankDisplay).toBe('〇〇〇〇る');
+    expect(set.questions[0].blankDisplay).toBe('？る');
+    expect(set.questions[0].blankParts).toEqual([{ kind: 'blank', size: 4 }, { kind: 'text', text: 'る' }]);
     expect(set.questions[0].kanji).toBe('承る');
   });
 
@@ -57,7 +58,7 @@ describe('parseQuizSet', () => {
     const ok = parse(text, ['images/a.png']);
     expect(ok.errors).toEqual([]);
     expect(ok.questions[0].imageUrl).toBe('/questions/test/images/a.png');
-    expect(ok.questions[0].blankDisplay).toBe('〇〇〇晶子');
+    expect(ok.questions[0].blankDisplay).toBe('？晶子');
   });
 
   it('穴がない・必須項目がないとエラーに行番号がつく', () => {
@@ -72,6 +73,17 @@ describe('parseQuizSet', () => {
     expect(set.wordGame?.words[0].forms).toEqual(['みかん', '蜜柑']);
     expect(parse('形式: 言葉あつめ\n---\n問題: お題\n問題数: 5\n答え: a, b').errors.length).toBeGreaterThan(0);
     expect(parse('形式: 言葉あつめ\n---\n問題: お題\n問題数: 7\n答え: a,b,c,d,e,f,g').errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe('splitBlank', () => {
+  it('x のかたまりごとに 1 つの穴にする', () => {
+    expect(splitBlank('クxxド')).toEqual([
+      { kind: 'text', text: 'ク' },
+      { kind: 'blank', size: 2 },
+      { kind: 'text', text: 'ド' },
+    ]);
+    expect(splitBlank('xxxロード')[0]).toEqual({ kind: 'blank', size: 3 });
   });
 });
 

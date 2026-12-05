@@ -3,6 +3,7 @@
 
 import {
   ALLOWED_COUNTS,
+  type BlankPart,
   QUIZ_FORMATS,
   type FillQuestion,
   type ParseError,
@@ -39,8 +40,15 @@ export interface ParseOptions {
 
 /** 穴の文字（半角小文字の x） */
 const BLANK_MARK = 'x';
-/** 画面に出す穴の文字 */
-const BLANK_DISPLAY = '〇';
+
+/** 穴埋めの文字を、見せる文字と穴（x の続くかたまり）に分ける */
+export function splitBlank(text: string): BlankPart[] {
+  const parts: BlankPart[] = [];
+  for (const m of text.matchAll(/x+|[^x]+/g)) {
+    parts.push(m[0][0] === BLANK_MARK ? { kind: 'blank', size: m[0].length } : { kind: 'text', text: m[0] });
+  }
+  return parts;
+}
 
 /** 「,」「，」で区切った値を配列にする */
 function splitList(value: string): string[] {
@@ -139,7 +147,8 @@ function parseFillQuestion(
     imageUrl,
     hint: r.get('ヒント')?.value ?? '',
     kanji: format === '読み' ? extra?.value : undefined,
-    blankDisplay: blank.value.split(BLANK_MARK).join(BLANK_DISPLAY),
+    blankParts: splitBlank(blank.value),
+    blankDisplay: blank.value.replace(/x+/g, '？'),
     answer: answer.value,
     accepted: [answer.value, ...(alt ? splitList(alt.value) : [])],
   };
