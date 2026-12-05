@@ -50,6 +50,26 @@ describe('parseQuizSet', () => {
     expect(parse(`形式: 文字穴埋め\n---\n漢字: 字\n${body}`).errors.length).toBeGreaterThan(0);
   });
 
+  it('文字穴埋め：穴は 1 文字ずつ。小さい文字の穴は small', () => {
+    const body = Array.from({ length: 5 }, () => '穴埋め: xxxコ\n答え: モロッ').join('\n---\n');
+    const set = parse(`形式: 文字穴埋め\n---\n${body}`);
+    expect(set.errors).toEqual([]);
+    expect(set.questions[0].blankParts).toEqual([
+      { kind: 'blank', size: 1, small: false },
+      { kind: 'blank', size: 1, small: false },
+      { kind: 'blank', size: 1, small: true },
+      { kind: 'text', text: 'コ' },
+    ]);
+  });
+
+  it('文字穴埋め：x の数と文字数がちがう・小さい文字の位置がちがう別解はエラー', () => {
+    const one = (q: string) => parse(`形式: 文字穴埋め\n---\n${Array.from({ length: 5 }, () => q).join('\n---\n')}`);
+    expect(one('穴埋め: xxダ\n答え: オラン').errors.some((e) => e.message.includes('3 文字'))).toBe(true);
+    expect(one('穴埋め: xxダ\n答え: カナ\n別解: オラン').errors.length).toBeGreaterThan(0);
+    expect(one('穴埋め: xxxコ\n答え: モロッ\n別解: メキシ').errors.some((e) => e.message.includes('小さい文字'))).toBe(true);
+    expect(one('穴埋め: xxxス\n答え: フラン\n別解: イギリ').errors).toEqual([]);
+  });
+
   it('問題数が 5・10 以外ならエラー', () => {
     expect(parse(readingSet(10)).errors).toEqual([]);
     expect(parse(readingSet(4)).errors.length).toBeGreaterThan(0);

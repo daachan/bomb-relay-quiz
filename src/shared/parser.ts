@@ -41,6 +41,47 @@ export interface ParseOptions {
 /** 穴の文字（半角小文字の x） */
 const BLANK_MARK = 'x';
 
+/** 小さく書く文字（っ・ゃ・ゅ・ょ・ぁ など） */
+const SMALL_KANA = new Set([...'ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶ']);
+
+/** 小さく書く文字か */
+export function isSmallKana(ch: string): boolean {
+  return SMALL_KANA.has(ch.normalize('NFKC'));
+}
+
+/** 文字の配列にする（サロゲートペアも 1 文字として数える） */
+function chars(text: string): string[] {
+  return [...text.normalize('NFKC')];
+}
+
+/**
+ * 文字穴埋め用：穴を 1 文字ずつの四角に分け、答えの文字が小さい文字（っ など）の穴は small にする
+ * （x の数と答えの文字数が同じであることは、呼ぶ前に確かめておく）
+ */
+export function splitBlankPerChar(text: string, answer: string): BlankPart[] {
+  const answerChars = chars(answer);
+  let i = 0;
+  const parts: BlankPart[] = [];
+  for (const p of splitBlank(text)) {
+    if (p.kind === 'text') {
+      parts.push(p);
+      continue;
+    }
+    for (let k = 0; k < p.size; k++) {
+      parts.push({ kind: 'blank', size: 1, small: isSmallKana(answerChars[i] ?? '') });
+      i++;
+    }
+  }
+  return parts;
+}
+
+/** 小さい文字の位置の並び（例：フィンラ → '.s..'） */
+function smallPattern(text: string): string {
+  return chars(text)
+    .map((c) => (isSmallKana(c) ? 's' : '.'))
+    .join('');
+}
+
 /** 穴埋めの文字を、見せる文字と穴（x の続くかたまり）に分ける */
 export function splitBlank(text: string): BlankPart[] {
   const parts: BlankPart[] = [];
@@ -142,6 +183,26 @@ function parseFillQuestion(
     }
   }
 
+  // 文字穴埋めは、x の数＝答えの文字数。小さい文字（っ など）の位置も、答えと別解でそろっていること
+  const alts = alt ? splitList(alt.value) : [];
+  if (format === '文字穴埋め' && blank && answer) {
+    const blanks = (blank.value.match(/x/g) ?? []).length;
+    for (const [label, text, line] of [
+      ['答え', answer.value, answer.line],
+      ...alts.map((a) => ['別解', a, alt!.line] as const),
+    ] as const) {
+      const n = chars(text).length;
+      if (n !== blanks) {
+        errors.push({ line, message: `${label}「${text}」は ${n} 文字ですが、穴（x）は ${blanks} 個です。同じ数にしてください` });
+      } else if (label === '別解' && smallPattern(text) !== smallPattern(answer.value)) {
+        errors.push({
+          line,
+          message: `別解「${text}」は、小さい文字（っ・ゃ など）の位置が答え「${answer.value}」と違います（四角の大きさが合わないため）`,
+        });
+      }
+    }
+  }
+
   if (errors.length > before || !blank || !answer) return null;
   return {
     no,
@@ -149,10 +210,10 @@ function parseFillQuestion(
     imageUrl,
     hint: r.get('ヒント')?.value ?? '',
     kanji: format === '読み' ? extra?.value : undefined,
-    blankParts: splitBlank(blank.value),
+    blankParts: format === '文字穴埋め' ? splitBlankPerChar(blank.value, answer.value) : splitBlank(blank.value),
     blankDisplay: blank.value.replace(/x+/g, '？'),
     answer: answer.value,
-    accepted: [answer.value, ...(alt ? splitList(alt.value) : [])],
+    accepted: [answer.value, ...alts],
   };
 }
 

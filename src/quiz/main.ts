@@ -401,10 +401,15 @@ function renderGame(): string {
 function renderSolvedAnswer(q: FillQuestion, color: string): string {
   // 別解で答えたときは、その答えを出す（例：xxxコ に「モロッ」→ モロッコ）
   const text = game?.solvedText.get(q.no) ?? q.answer;
-  const blanks = q.blankParts.filter((p) => p.kind === 'blank').length;
-  if (game?.set.format === '文字穴埋め' && blanks === 1) {
+  if (game?.set.format === '文字穴埋め') {
+    // 穴 1 つに答えの 1 文字ずつを入れて、言葉全体を出す（x の数＝答えの文字数なので、そのまま入る）
+    const letters = [...text];
     const word = q.blankParts
-      .map((p) => (p.kind === 'text' ? esc(p.text) : `<span style="color:${color}">${esc(text)}</span>`))
+      .map((p) =>
+        p.kind === 'text'
+          ? esc(p.text)
+          : `<span style="color:${color}">${esc(letters.splice(0, p.size).join(''))}</span>`,
+      )
       .join('');
     return `<div class="card-answer">${word}</div>`;
   }
@@ -420,11 +425,13 @@ function renderQuestionBody(q: FillQuestion): string {
       ? `<div class="kanji">${esc(q.kanji)}</div>`
       : '';
   const hint = q.hint ? `<div class="q-hint">(${esc(q.hint)})</div>` : '';
+  // 文字穴埋めは 1 文字ずつの四角なので、幅を詰めて並べる
+  const perChar = game?.set.format === '文字穴埋め';
   const blank = q.blankParts
     .map((p) =>
       p.kind === 'text'
         ? `<span>${esc(p.text)}</span>`
-        : `<span class="blank-box" style="--n:${p.size}"><span>?</span></span>`,
+        : `<span class="blank-box ${perChar ? 'char' : ''} ${p.small ? 'small' : ''}" style="--n:${p.size}"><span>?</span></span>`,
     )
     .join('');
   return `${head}<div class="blank ${head ? '' : 'blank-only'}">${blank}</div>${hint}`;

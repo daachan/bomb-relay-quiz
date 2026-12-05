@@ -219,6 +219,18 @@
   line-height: 1;
 }
 .blank-box > span { font-size: 0.8em; }
+/* 文字穴埋めの 1 文字ぶんの四角 */
+.blank-box.char { min-width: 0; width: 1.05em; padding: 0; margin: 0 0.05em; }
+/* 小さい文字（っ・ゃ など）の穴：小さい四角を下にそろえて置く */
+.blank-box.small {
+  min-width: 0;
+  width: 0.7em;
+  height: 0.8em;
+  padding: 0;
+  align-self: flex-end;
+  margin-bottom: 0.08em;
+}
+.blank-box.small > span { font-size: 0.55em; }
 
 /* 画面全体の色のフラッシュ */
 .flash { position: fixed; inset: 0; pointer-events: none; z-index: 50; animation: flash 0.5s ease-out forwards; }

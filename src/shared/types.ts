@@ -18,7 +18,10 @@ export const ALLOWED_COUNTS: readonly number[] = [5, 10];
 export const PLAYER_COUNT = 5;
 
 /** 穴埋めの一部分：見せる文字、または穴（size は x の数） */
-export type BlankPart = { kind: 'text'; text: string } | { kind: 'blank'; size: number };
+export type BlankPart =
+  | { kind: 'text'; text: string }
+  /** 穴。size は x の数。small は小さい文字（っ・ゃ など）の穴（文字穴埋めだけ。小さい四角で描く） */
+  | { kind: 'blank'; size: number; small?: boolean };
 
 /** 形式 1・2 の 1 問 */
 export interface FillQuestion {
