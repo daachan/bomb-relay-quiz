@@ -17,7 +17,7 @@ function readingSet(n: number): string {
 
 describe('parseQuizSet', () => {
   it('同梱のサンプルがエラーなしで読める', () => {
-    for (const id of ['sample', 'sample-words']) {
+    for (const id of ['sample', 'sample-words', 'sample-10', 'sample-country']) {
       const text = fs.readFileSync(path.resolve(import.meta.dirname, `../../questions/${id}/questions.txt`), 'utf-8');
       const set = parseQuizSet({ id, text, files: [], imageUrl: (p) => p });
       expect(set.errors).toEqual([]);
@@ -39,6 +39,15 @@ describe('parseQuizSet', () => {
     expect(set.prompt).toBe('読みを答えよ');
     expect(set.questions[0].hint).toBe('頭文字う');
     expect(set.questions[1].hint).toBe('');
+  });
+
+  it('文字穴埋め：画像も漢字もいらない。「漢字:」を書くとエラー', () => {
+    const body = Array.from({ length: 5 }, () => '穴埋め: ペxx\n答え: ルー').join('\n---\n');
+    const set = parse(`形式: 文字穴埋め\n---\n${body}`);
+    expect(set.errors).toEqual([]);
+    expect(set.questions[0].kanji).toBeUndefined();
+    expect(set.questions[0].imageUrl).toBeUndefined();
+    expect(parse(`形式: 文字穴埋め\n---\n漢字: 字\n${body}`).errors.length).toBeGreaterThan(0);
   });
 
   it('問題数が 5・10 以外ならエラー', () => {
@@ -124,6 +133,7 @@ describe('Game', () => {
     expect(game.status).toBe('clear');
     expect(game.holder).toBe(0);
     expect(game.solvedBy.get(6)).toBe(4);
+    expect(game.solvedText.get(1)).toBe('うけたまわ0');
   });
 
   it('時間切れで GAME OVER。一時停止中は時間が減らない', () => {

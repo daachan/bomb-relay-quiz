@@ -40,6 +40,8 @@ export class Game {
   readonly solved = new Set<number>();
   /** 問題番号 → 正解したプレイヤー（0〜4）（形式 1・2） */
   readonly solvedBy = new Map<number, number>();
+  /** 問題番号 → 正解になった入力（別解で答えたときはその表記。カードにはこれを出す） */
+  readonly solvedText = new Map<number, string>();
   /** 答えた言葉（形式 3） */
   readonly wordAnswers: WordAnswer[] = [];
 
@@ -79,6 +81,7 @@ export class Game {
     const q = this.set.questions.find((x) => x.no === no);
     if (!q) return 'ignored';
     if (!matches(input, q.accepted)) return 'wrong';
+    this.solvedText.set(no, normalize(input));
     this.markSolved(no);
     return 'correct';
   }

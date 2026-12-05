@@ -309,6 +309,7 @@ function bannerText(): string {
   if (set.prompt) return set.prompt;
   if (set.format === '言葉あつめ') return set.wordGame?.prompt ?? '';
   if (set.format === '画像穴埋め') return '画像を見て、？ に入る言葉を答えよ';
+  if (set.format === '文字穴埋め') return '？ に入る文字を答えよ';
   return '次の漢字の読みを、？ に入るひらがなで答えよ';
 }
 
@@ -378,9 +379,7 @@ function renderGame(): string {
     .map((q) => {
       const by = game!.solvedBy.get(q.no);
       const solved = by !== undefined;
-      const answer = solved
-        ? `<div class="card-answer" style="color:${PLAYERS[by].color}">${esc(q.answer)}</div>`
-        : '';
+      const answer = solved ? renderSolvedAnswer(q, PLAYERS[by].color) : '';
       return `
         <button class="qcard ${solved ? 'solved' : ''}" data-q="${q.no}" ${solved ? 'disabled' : ''}>
           <span class="no">${circled(q.no)}</span>
@@ -395,9 +394,31 @@ function renderGame(): string {
   );
 }
 
+/**
+ * 正解済みのカードに出す答え
+ * 文字穴埋めで穴が 1 つのときは、穴に答えを入れた言葉全体を出す（例：ペ ＋ ルー → ペルー。答えの部分は正解した人の色）
+ */
+function renderSolvedAnswer(q: FillQuestion, color: string): string {
+  // 別解で答えたときは、その答えを出す（例：xxxコ に「モロッ」→ モロッコ）
+  const text = game?.solvedText.get(q.no) ?? q.answer;
+  const blanks = q.blankParts.filter((p) => p.kind === 'blank').length;
+  if (game?.set.format === '文字穴埋め' && blanks === 1) {
+    const word = q.blankParts
+      .map((p) => (p.kind === 'text' ? esc(p.text) : `<span style="color:${color}">${esc(text)}</span>`))
+      .join('');
+    return `<div class="card-answer">${word}</div>`;
+  }
+  return `<div class="card-answer" style="color:${color}">${esc(text)}</div>`;
+}
+
 /** 問題そのもの（画像または漢字 ＋ 穴埋め ＋ ヒント） */
 function renderQuestionBody(q: FillQuestion): string {
-  const head = q.imageUrl ? `<img src="${esc(q.imageUrl)}" alt="" />` : `<div class="kanji">${esc(q.kanji ?? '')}</div>`;
+  // 画像 → 漢字 → なし（文字穴埋めは穴埋めの文字だけを大きく出す）
+  const head = q.imageUrl
+    ? `<img src="${esc(q.imageUrl)}" alt="" />`
+    : q.kanji
+      ? `<div class="kanji">${esc(q.kanji)}</div>`
+      : '';
   const hint = q.hint ? `<div class="q-hint">(${esc(q.hint)})</div>` : '';
   const blank = q.blankParts
     .map((p) =>
@@ -406,7 +427,7 @@ function renderQuestionBody(q: FillQuestion): string {
         : `<span class="blank-box" style="--n:${p.size}"><span>?</span></span>`,
     )
     .join('');
-  return `${head}<div class="blank">${blank}</div>${hint}`;
+  return `${head}<div class="blank ${head ? '' : 'blank-only'}">${blank}</div>${hint}`;
 }
 
 function renderAnswer(q: FillQuestion): string {

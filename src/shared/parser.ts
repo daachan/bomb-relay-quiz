@@ -119,9 +119,11 @@ function parseFillQuestion(
   errors: ParseError[],
 ): FillQuestion | null {
   const before = errors.length;
-  const extraKey = format === '画像穴埋め' ? '画像' : '漢字';
-  const r = reader(block, ['問題', extraKey, '穴埋め', '答え', '別解', 'ヒント'], errors);
-  const extra = r.require(extraKey);
+  // 画像穴埋めは「画像:」、読みは「漢字:」が必要。文字穴埋めは穴埋めの文字だけ
+  const extraKey = format === '画像穴埋め' ? '画像' : format === '読み' ? '漢字' : null;
+  const keys = ['問題', '穴埋め', '答え', '別解', 'ヒント'];
+  const r = reader(block, extraKey ? [...keys, extraKey] : keys, errors);
+  const extra = extraKey ? r.require(extraKey) : undefined;
   const blank = r.require('穴埋め');
   const answer = r.require('答え');
   const alt = r.get('別解');

@@ -1,9 +1,9 @@
 // 問題セットとゲームで使う型
 
 /** 問題の形式（.txt の「形式:」に書く値） */
-export type QuizFormat = '画像穴埋め' | '読み' | '言葉あつめ';
+export type QuizFormat = '画像穴埋め' | '読み' | '文字穴埋め' | '言葉あつめ';
 
-export const QUIZ_FORMATS: readonly QuizFormat[] = ['画像穴埋め', '読み', '言葉あつめ'];
+export const QUIZ_FORMATS: readonly QuizFormat[] = ['画像穴埋め', '読み', '文字穴埋め', '言葉あつめ'];
 
 /** 1 問ごとの制限時間（ミリ秒） */
 export const MS_PER_QUESTION = 1000;
@@ -28,7 +28,7 @@ export interface FillQuestion {
   prompt: string;
   /** 形式 1：画像の URL */
   imageUrl?: string;
-  /** 形式 2：読みを答える漢字 */
+  /** 形式「読み」：読みを答える漢字（「文字穴埋め」は画像も漢字もなく、穴埋めの文字だけ） */
   kanji?: string;
   /** ヒント（カードに小さく出す。なければ空文字） */
   hint: string;
