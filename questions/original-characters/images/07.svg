@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><rect width="400" height="400" rx="40" fill="#fffbe6"/>
+<circle cx="160" cy="112" r="26" fill="#58b368" stroke="#3a2e2e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="240" cy="112" r="26" fill="#58b368" stroke="#3a2e2e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="160" cy="112" r="12" fill="#ffc2cf"/><circle cx="240" cy="112" r="12" fill="#ffc2cf"/>
+<rect x="82" y="150" width="44" height="100" rx="22" fill="#58b368" stroke="#3a2e2e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="274" y="150" width="44" height="100" rx="22" fill="#58b368" stroke="#3a2e2e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="132" y="105" width="136" height="215" rx="68" fill="#58b368" stroke="#3a2e2e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M120 225 H140 M280 225 H260" stroke="#58b368" stroke-width="30"/>
+<path d="M150 250 l-10 -4" stroke="#2f6b3a" stroke-width="4" stroke-linecap="round"/><path d="M250 250 l10 -4" stroke="#2f6b3a" stroke-width="4" stroke-linecap="round"/><path d="M160 285 l-10 4" stroke="#2f6b3a" stroke-width="4" stroke-linecap="round"/><path d="M240 285 l10 4" stroke="#2f6b3a" stroke-width="4" stroke-linecap="round"/><path d="M100 180 l-10 -2" stroke="#2f6b3a" stroke-width="4" stroke-linecap="round"/><path d="M300 180 l10 -2" stroke="#2f6b3a" stroke-width="4" stroke-linecap="round"/>
+<circle cx="168" cy="185" r="13" fill="#3a2e2e"/><circle cx="172" cy="180" r="4.5" fill="#fff"/><circle cx="232" cy="185" r="13" fill="#3a2e2e"/><circle cx="236" cy="180" r="4.5" fill="#fff"/><ellipse cx="150" cy="215" rx="16" ry="9" fill="#ff8fa3" opacity="0.7"/><ellipse cx="250" cy="215" rx="16" ry="9" fill="#ff8fa3" opacity="0.7"/>
+<ellipse cx="200" cy="225" rx="28" ry="20" fill="#d7f2c4" stroke="#3a2e2e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="200" cy="218" rx="9" ry="6" fill="#3a2e2e"/>
+<path d="M120 300 H280 L262 375 H138 Z" fill="#cf7446" stroke="#3a2e2e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="112" y="290" width="176" height="28" rx="8" fill="#e08a5a" stroke="#3a2e2e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

@@ -416,6 +416,15 @@ function renderSolvedAnswer(q: FillQuestion, color: string): string {
       .join('');
     return `<div class="card-answer">${word}</div>`;
   }
+  // 穴が 1 つの穴埋め（画像穴埋め・読み）は、穴に答えを入れた言葉全体を出す（例：？パンダ に「ドーナツ」→ ドーナツパンダ）
+  const blanks = q.blankParts.filter((p) => p.kind === 'blank').length;
+  if (!q.wholeAnswer && blanks === 1) {
+    const word = q.blankParts
+      .map((p) => (p.kind === 'text' ? esc(p.text) : `<span style="color:${color}">${esc(text)}</span>`))
+      .join('');
+    const n = q.blankParts.reduce((m, p) => m + [...(p.kind === 'text' ? p.text : text)].length, 0);
+    return `<div class="card-answer${n > 9 ? ' xlong' : n > 7 ? ' long' : ''}">${word}</div>`;
+  }
   // 長い答え（別解のフルネームなど）は、カードからはみ出さないよう小さくする
   const n = [...text].length;
   const size = n > 9 ? ' xlong' : n > 7 ? ' long' : '';

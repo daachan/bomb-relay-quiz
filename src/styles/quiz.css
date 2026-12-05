@@ -94,7 +94,7 @@
 }
 .qcard:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18); }
 .qcard .no { position: absolute; top: 0.6vh; left: 0.6vw; font-size: 2.6vh; font-weight: 700; }
-.qcard img { max-width: 92%; max-height: 52%; object-fit: contain; }
+.qcard img { max-width: 92%; max-height: 62%; object-fit: contain; }
 .qcard .kanji { font-size: 6vh; font-weight: 900; line-height: 1.1; }
 .qcard .blank { font-size: 3vh; font-weight: 800; letter-spacing: 0.06em; }
 .qcard .q-hint { font-size: 2.2vh; font-weight: 700; }
