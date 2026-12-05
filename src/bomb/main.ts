@@ -408,26 +408,14 @@ function explode(): void {
     });
   }
 
-  // ステージの部品を、爆発の中心から外へ吹き飛ばす
-  const pieces = document.querySelectorAll<HTMLElement>('.fuse-wrap, .lane');
-  pieces.forEach((el) => {
-    const r = el.getBoundingClientRect();
-    const dx = r.left + r.width / 2 - cx;
-    const dy = r.top + r.height / 2 - cy;
-    const len = Math.hypot(dx, dy) || 1;
-    const power = 700 + Math.random() * 700;
-    const tx = (dx / len) * power;
-    const ty = (dy / len) * power - 200 - Math.random() * 300;
-    const rot = (Math.random() - 0.5) * 140;
-    el.animate(
-      [
-        { transform: 'translate(0, 0) rotate(0deg)', opacity: 1, filter: 'brightness(1)' },
-        { transform: `translate(${tx * 0.3}px, ${ty * 0.3}px) rotate(${rot * 0.3}deg)`, opacity: 1, filter: 'brightness(0.4)', offset: 0.25 },
-        { transform: `translate(${tx}px, ${ty}px) rotate(${rot}deg)`, opacity: 0, filter: 'brightness(0.1)' },
-      ],
-      { duration: 1100 + Math.random() * 400, easing: 'cubic-bezier(0.15, 0.7, 0.3, 1)', fill: 'forwards' },
-    );
-  });
+  // ステージの部品（文字・導火線・レーン・プレイヤー）を 1 つずつ、爆発の中心から外へ吹き飛ばす
+  // 放物線を描いて回転しながら、画面の外まで飛んでいく
+  const field = document.getElementById('field');
+  if (field) field.style.overflow = 'visible';
+  const pieces = document.querySelectorAll<HTMLElement>(
+    '.fuse-label, .progress, .fuse-time, .fuse-track, .beam, .player',
+  );
+  pieces.forEach((el) => blowAway(el, cx, cy));
 
   // 焦げあと
   app.insertAdjacentHTML(
@@ -441,10 +429,39 @@ function explode(): void {
   window.setTimeout(() => {
     const stage = document.getElementById('stage');
     if (stage) stage.style.visibility = 'hidden';
-  }, 1600);
+  }, 3000);
   window.setTimeout(() => {
     app.insertAdjacentHTML('beforeend', `<div class="result over">GAME OVER</div>`);
-  }, 1300);
+  }, 1800);
+}
+
+/** 1 つの部品を、爆発の中心 (cx, cy) から外へ放物線で吹き飛ばす */
+function blowAway(el: HTMLElement, cx: number, cy: number): void {
+  const r = el.getBoundingClientRect();
+  const dx = r.left + r.width / 2 - cx;
+  const dy = r.top + r.height / 2 - cy;
+  const dist = Math.hypot(dx, dy) || 1;
+  // 中心に近いものほど強く飛ぶ
+  const power = 420 + 600 * Math.max(0, 1 - dist / 900) + Math.random() * 300;
+  const vx = (dx / dist) * power + (Math.random() - 0.5) * 200;
+  const vy = (dy / dist) * power * 0.5 - 650 - Math.random() * 350; // 上向きに打ち上げて、落ちていく
+  const gravity = 1900;
+  const duration = 2.2 + Math.random() * 0.6; // 秒
+  const spin = (Math.random() < 0.5 ? -1 : 1) * (200 + Math.random() * 400);
+  const frames: Keyframe[] = [];
+  const steps = 16;
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * duration;
+    const x = vx * t;
+    const y = vy * t + 0.5 * gravity * t * t;
+    frames.push({
+      transform: `translate(${x}px, ${y}px) rotate(${(spin * t) / duration}deg)`,
+      filter: `brightness(${Math.max(0.35, 1 - (i / steps) * 0.8)})`,
+      opacity: i === steps ? 0 : 1,
+    });
+  }
+  el.style.transformOrigin = 'center';
+  el.animate(frames, { duration: duration * 1000, easing: 'linear', fill: 'forwards' });
 }
 
 function celebrate(): void {
