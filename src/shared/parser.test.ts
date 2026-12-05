@@ -17,7 +17,7 @@ function readingSet(n: number): string {
 
 describe('parseQuizSet', () => {
   it('同梱のサンプルがエラーなしで読める', () => {
-    for (const id of ['sample', 'sample-words', 'sample-10', 'sample-country']) {
+    for (const id of ['sample', 'sample-words', 'sample-10', 'sample-country', 'element-symbol']) {
       const text = fs.readFileSync(path.resolve(import.meta.dirname, `../../questions/${id}/questions.txt`), 'utf-8');
       const set = parseQuizSet({ id, text, files: [], imageUrl: (p) => p });
       expect(set.errors).toEqual([]);
@@ -68,6 +68,16 @@ describe('parseQuizSet', () => {
     expect(one('穴埋め: xxダ\n答え: カナ\n別解: オラン').errors.length).toBeGreaterThan(0);
     expect(one('穴埋め: xxxコ\n答え: モロッ\n別解: メキシ').errors.some((e) => e.message.includes('小さい文字'))).toBe(true);
     expect(one('穴埋め: xxxス\n答え: フラン\n別解: イギリ').errors).toEqual([]);
+  });
+
+  it('対応：見出しを読み、穴埋めは書かなくてよい。見出しがなければエラー', () => {
+    const body = Array.from({ length: 5 }, () => '見出し: Fe\n答え: 鉄\n別解: てつ').join('\n---\n');
+    const set = parse(`形式: 対応\n---\n${body}`);
+    expect(set.errors).toEqual([]);
+    expect(set.questions[0].heading).toBe('Fe');
+    expect(set.questions[0].accepted).toEqual(['鉄', 'てつ']);
+    const noHeading = Array.from({ length: 5 }, () => '答え: 鉄').join('\n---\n');
+    expect(parse(`形式: 対応\n---\n${noHeading}`).errors.some((e) => e.message.includes('見出し'))).toBe(true);
   });
 
   it('問題数が 5・10 以外ならエラー', () => {

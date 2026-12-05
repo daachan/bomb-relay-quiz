@@ -160,12 +160,14 @@ function parseFillQuestion(
   errors: ParseError[],
 ): FillQuestion | null {
   const before = errors.length;
-  // 画像穴埋めは「画像:」、読みは「漢字:」が必要。文字穴埋めは穴埋めの文字だけ
-  const extraKey = format === '画像穴埋め' ? '画像' : format === '読み' ? '漢字' : null;
-  const keys = ['問題', '穴埋め', '答え', '別解', 'ヒント'];
+  // 画像穴埋めは「画像:」、読みは「漢字:」、対応は「見出し:」が必要。文字穴埋めは穴埋めの文字だけ
+  // 対応は穴埋めを使わない（答え全体を「？」の箱 1 つで出す）
+  const isPair = format === '対応';
+  const extraKey = format === '画像穴埋め' ? '画像' : format === '読み' ? '漢字' : isPair ? '見出し' : null;
+  const keys = isPair ? ['問題', '答え', '別解', 'ヒント'] : ['問題', '穴埋め', '答え', '別解', 'ヒント'];
   const r = reader(block, extraKey ? [...keys, extraKey] : keys, errors);
   const extra = extraKey ? r.require(extraKey) : undefined;
-  const blank = r.require('穴埋め');
+  const blank = isPair ? { key: '穴埋め', value: BLANK_MARK, line: block.startLine } : r.require('穴埋め');
   const answer = r.require('答え');
   const alt = r.get('別解');
 
@@ -210,8 +212,9 @@ function parseFillQuestion(
     imageUrl,
     hint: r.get('ヒント')?.value ?? '',
     kanji: format === '読み' ? extra?.value : undefined,
+    heading: isPair ? extra?.value : undefined,
     blankParts: format === '文字穴埋め' ? splitBlankPerChar(blank.value, answer.value) : splitBlank(blank.value),
-    blankDisplay: blank.value.replace(/x+/g, '？'),
+    blankDisplay: isPair ? '？' : blank.value.replace(/x+/g, '？'),
     answer: answer.value,
     accepted: [answer.value, ...alts],
   };

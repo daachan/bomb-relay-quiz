@@ -310,6 +310,7 @@ function bannerText(): string {
   if (set.format === '言葉あつめ') return set.wordGame?.prompt ?? '';
   if (set.format === '画像穴埋め') return '画像を見て、？ に入る言葉を答えよ';
   if (set.format === '文字穴埋め') return '？ に入る文字を答えよ';
+  if (set.format === '対応') return 'それぞれに対応する答えを答えよ';
   return '次の漢字の読みを、？ に入るひらがなで答えよ';
 }
 
@@ -418,6 +419,11 @@ function renderSolvedAnswer(q: FillQuestion, color: string): string {
 
 /** 問題そのもの（画像または漢字 ＋ 穴埋め ＋ ヒント） */
 function renderQuestionBody(q: FillQuestion): string {
+  // 対応：見出しを大きく出し、その下に矢印と「？」の箱（答えの文字数は見せない）
+  if (q.heading !== undefined) {
+    const hint = q.hint ? `<div class="q-hint">(${esc(q.hint)})</div>` : '';
+    return `<div class="heading">${esc(q.heading)}</div><div class="pair-arrow">▼</div><div class="blank"><span class="blank-box pair"><span>?</span></span></div>${hint}`;
+  }
   // 画像 → 漢字 → なし（文字穴埋めは穴埋めの文字だけを大きく出す）
   const head = q.imageUrl
     ? `<img src="${esc(q.imageUrl)}" alt="" />`
@@ -447,7 +453,7 @@ function renderAnswer(q: FillQuestion): string {
       </div>
       <div class="answer-row">
         <button class="btn btn-sub" data-action="back">← 戻る</button>
-        <input class="answer-input" id="answer-input" autocomplete="off" placeholder="？ に入る言葉" />
+        <input class="answer-input" id="answer-input" autocomplete="off" placeholder="${game?.set.format === '対応' ? '答えを入力' : '？ に入る言葉'}" />
       </div>
       <div class="hint">Enter で答える ／ Esc で戻る</div>
     </div>`;
@@ -477,7 +483,7 @@ function renderResult(): string {
   if (!clear && game.set.format !== '言葉あつめ') {
     const rest = game.set.questions.filter((q) => !game!.solved.has(q.no));
     answers = `<div class="result-answers">${rest
-      .map((q) => `${q.no}. ${esc(q.kanji ?? '')} ${esc(q.blankDisplay)} → <b style="color:var(--text)">${esc(q.answer)}</b>`)
+      .map((q) => `${q.no}. ${esc(q.heading ?? q.kanji ?? '')} ${q.heading !== undefined ? '' : esc(q.blankDisplay)} → <b style="color:var(--text)">${esc(q.answer)}</b>`)
       .join('<br />')}</div>`;
   }
   const left = clear ? `<div class="result-stats">残り ${formatTime(game.remainingMs)}</div>` : '';
