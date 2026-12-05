@@ -297,6 +297,10 @@ interface Particle {
   gravity: number;
   rot: number;
   square: boolean;
+  /** 煙：ふんわりした丸で、だんだん大きくなる */
+  smoke?: boolean;
+  /** 最初の life（煙の濃さの計算に使う） */
+  maxLife?: number;
 }
 
 function runParticles(particles: Particle[], duration: number): void {
@@ -320,6 +324,20 @@ function runParticles(particles: Particle[], duration: number): void {
       p.life -= dt;
       p.rot += dt * 6;
       if (p.life <= 0) continue;
+      if (p.smoke) {
+        // 煙は広がりながら薄くなる
+        const t = 1 - p.life / (p.maxLife ?? p.life);
+        const r = p.r * (1 + t * 2.5);
+        const grad = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+        grad.addColorStop(0, p.color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        g.globalAlpha = Math.min(1, p.life / 1.5) * 0.55;
+        g.fillStyle = grad;
+        g.beginPath();
+        g.arc(p.x, p.y, r, 0, Math.PI * 2);
+        g.fill();
+        continue;
+      }
       g.globalAlpha = Math.min(1, p.life);
       g.fillStyle = p.color;
       if (p.square) {
@@ -340,34 +358,93 @@ function runParticles(particles: Particle[], duration: number): void {
   requestAnimationFrame(step);
 }
 
+/**
+ * 時間切れ：爆発して、ステージ（導火線・レーン・プレイヤー）を吹き飛ばす
+ * 最後は焦げあとと煙だけが残る（跡形もない状態）
+ */
 function explode(): void {
-  const bomb = document.getElementById('bomb')?.getBoundingClientRect();
-  const cx = bomb ? bomb.left + bomb.width / 2 : window.innerWidth / 2;
-  const cy = bomb ? bomb.top + bomb.height / 2 : window.innerHeight / 2;
-  document.getElementById('bomb')?.remove();
+  const bombEl = document.getElementById('bomb');
+  const rect = bombEl?.getBoundingClientRect();
+  const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+  const cy = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
+  bombEl?.remove();
+
+  // 炎と破片
   const colors = ['#ffffff', '#ffe066', '#ff8a1f', '#ff4e1f', '#555a7a', '#2a2d45'];
-  const particles: Particle[] = Array.from({ length: 260 }, () => {
+  const particles: Particle[] = Array.from({ length: 320 }, () => {
     const a = Math.random() * Math.PI * 2;
-    const v = 200 + Math.random() * 1100;
+    const v = 250 + Math.random() * 1400;
     return {
       x: cx,
       y: cy,
       vx: Math.cos(a) * v,
       vy: Math.sin(a) * v,
-      r: 6 + Math.random() * 26,
+      r: 6 + Math.random() * 30,
       color: colors[Math.floor(Math.random() * colors.length)],
       life: 0.8 + Math.random() * 1.8,
       gravity: 300,
       rot: 0,
-      square: false,
+      square: Math.random() < 0.3,
     };
   });
-  app.insertAdjacentHTML('beforeend', `<div class="white-flash"></div>`);
+  // 煙（ゆっくり上がりながら広がる）
+  for (let i = 0; i < 70; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const v = 40 + Math.random() * 260;
+    const life = 3 + Math.random() * 3;
+    particles.push({
+      x: cx + (Math.random() - 0.5) * 120,
+      y: cy + (Math.random() - 0.5) * 120,
+      vx: Math.cos(a) * v,
+      vy: Math.sin(a) * v - 60,
+      r: 50 + Math.random() * 90,
+      color: Math.random() < 0.5 ? 'rgba(90,90,105,1)' : 'rgba(60,58,70,1)',
+      life,
+      maxLife: life,
+      gravity: -30,
+      rot: 0,
+      square: false,
+      smoke: true,
+    });
+  }
+
+  // ステージの部品を、爆発の中心から外へ吹き飛ばす
+  const pieces = document.querySelectorAll<HTMLElement>('.fuse-wrap, .lane');
+  pieces.forEach((el) => {
+    const r = el.getBoundingClientRect();
+    const dx = r.left + r.width / 2 - cx;
+    const dy = r.top + r.height / 2 - cy;
+    const len = Math.hypot(dx, dy) || 1;
+    const power = 700 + Math.random() * 700;
+    const tx = (dx / len) * power;
+    const ty = (dy / len) * power - 200 - Math.random() * 300;
+    const rot = (Math.random() - 0.5) * 140;
+    el.animate(
+      [
+        { transform: 'translate(0, 0) rotate(0deg)', opacity: 1, filter: 'brightness(1)' },
+        { transform: `translate(${tx * 0.3}px, ${ty * 0.3}px) rotate(${rot * 0.3}deg)`, opacity: 1, filter: 'brightness(0.4)', offset: 0.25 },
+        { transform: `translate(${tx}px, ${ty}px) rotate(${rot}deg)`, opacity: 0, filter: 'brightness(0.1)' },
+      ],
+      { duration: 1100 + Math.random() * 400, easing: 'cubic-bezier(0.15, 0.7, 0.3, 1)', fill: 'forwards' },
+    );
+  });
+
+  // 焦げあと
+  app.insertAdjacentHTML(
+    'beforeend',
+    `<div class="scorch" style="left:${cx}px;top:${cy}px"></div><div class="white-flash"></div>`,
+  );
   document.getElementById('stage')?.classList.add('shake');
-  runParticles(particles, 3200);
+  runParticles(particles, 6500);
+
+  // 吹き飛んだあとはステージを消して、何も残さない
+  window.setTimeout(() => {
+    const stage = document.getElementById('stage');
+    if (stage) stage.style.visibility = 'hidden';
+  }, 1600);
   window.setTimeout(() => {
     app.insertAdjacentHTML('beforeend', `<div class="result over">GAME OVER</div>`);
-  }, 900);
+  }, 1300);
 }
 
 function celebrate(): void {
