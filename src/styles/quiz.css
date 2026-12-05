@@ -98,7 +98,7 @@
 .qcard .kanji { font-size: 6vh; font-weight: 900; line-height: 1.1; }
 .qcard .blank { font-size: 3vh; font-weight: 800; letter-spacing: 0.06em; }
 .qcard .q-hint { font-size: 2.2vh; font-weight: 700; }
-.qcard .blank-only { font-size: 5.2vh; font-weight: 900; }
+.qcard .blank-only { font-size: min(5.2vh, calc(19vw / (var(--len, 4) * 1.12))); font-weight: 900; }
 /* 対応：見出し・矢印・「？」の箱 */
 .qcard .heading { font-size: 6.4vh; font-weight: 900; line-height: 1.1; }
 .qcard .pair-arrow { font-size: 2.4vh; line-height: 1; }
@@ -109,7 +109,7 @@
 .answer-card .blank:has(.pair) { width: 60%; font-size: 7vh; }
 .qcard.solved .heading { opacity: 0.3; font-size: 4vh; }
 .qcard.solved .pair-arrow { display: none; }
-.answer-card .blank-only { font-size: 11vh; }
+.answer-card .blank-only { font-size: min(11vh, calc(min(64vw, 820px) / (var(--len, 4) * 1.12))); }
 /* 対応：長い見出し（説明文など）は小さくして折り返す */
 .qcard .heading.long { font-size: 2.5vh; font-weight: 800; line-height: 1.45; max-width: 84%; text-align: center; }
 .answer-card .heading.long { font-size: 4.4vh; font-weight: 800; line-height: 1.45; max-width: 92%; text-align: center; }

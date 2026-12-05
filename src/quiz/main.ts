@@ -401,7 +401,9 @@ function renderGame(): string {
  */
 function renderSolvedAnswer(q: FillQuestion, color: string): string {
   // 別解で答えたときは、その答えを出す（例：xxxコ に「モロッ」→ モロッコ）
-  const text = game?.solvedText.get(q.no) ?? q.answer;
+  const solved = game?.solvedText.get(q.no) ?? q.answer;
+  // 大文字・小文字だけが違う別解（例：yシャツ）で答えたときは、正式な表記で出す
+  const text = solved.toLowerCase() === q.answer.toLowerCase() ? q.answer : solved;
   if (game?.set.format === '文字穴埋め') {
     // 穴 1 つに答えの 1 文字ずつを入れて、言葉全体を出す（x の数＝答えの文字数なので、そのまま入る）
     const letters = [...text];
@@ -450,7 +452,9 @@ function renderQuestionBody(q: FillQuestion): string {
         : `<span class="blank-box ${perChar ? 'char' : ''} ${p.small ? 'small' : ''}" style="--n:${p.size}"><span>?</span></span>`,
     )
     .join('');
-  return `${head}<div class="blank ${head ? '' : 'blank-only'}">${blank}</div>${hint}`;
+  // 文字だけの穴埋めは、全体の文字数（穴も 1 文字と数える）に合わせて文字の大きさを変える（長い曲名でもはみ出さないように）
+  const len = q.blankParts.reduce((n, p) => n + (p.kind === 'text' ? [...p.text].length : p.size), 0);
+  return `${head}<div class="blank ${head ? '' : 'blank-only'}" style="--len:${len}">${blank}</div>${hint}`;
 }
 
 function renderAnswer(q: FillQuestion): string {
