@@ -422,7 +422,9 @@ function renderQuestionBody(q: FillQuestion): string {
   // 対応：見出しを大きく出し、その下に矢印と「？」の箱（答えの文字数は見せない）
   if (q.heading !== undefined) {
     const hint = q.hint ? `<div class="q-hint">(${esc(q.hint)})</div>` : '';
-    return `<div class="heading">${esc(q.heading)}</div><div class="pair-arrow">▼</div><div class="blank"><span class="blank-box pair"><span>?</span></span></div>${hint}`;
+    // 見出しが長いとき（説明文など）は小さい文字にして折り返す
+    const long = [...q.heading].length > 6 ? ' long' : '';
+    return `<div class="heading${long}">${esc(q.heading)}</div><div class="pair-arrow">▼</div><div class="blank"><span class="blank-box pair"><span>?</span></span></div>${hint}`;
   }
   // 画像 → 漢字 → なし（文字穴埋めは穴埋めの文字だけを大きく出す）
   const head = q.imageUrl

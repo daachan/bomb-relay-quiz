@@ -17,7 +17,7 @@ function readingSet(n: number): string {
 
 describe('parseQuizSet', () => {
   it('同梱のサンプルがエラーなしで読める', () => {
-    for (const id of ['sample', 'sample-words', 'sample-10', 'sample-country', 'element-symbol']) {
+    for (const id of ['sample', 'sample-words', 'sample-10', 'sample-country', 'element-symbol', 'phenomenon']) {
       const text = fs.readFileSync(path.resolve(import.meta.dirname, `../../questions/${id}/questions.txt`), 'utf-8');
       const set = parseQuizSet({ id, text, files: [], imageUrl: (p) => p });
       expect(set.errors).toEqual([]);
