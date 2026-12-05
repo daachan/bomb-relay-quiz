@@ -414,7 +414,10 @@ function renderSolvedAnswer(q: FillQuestion, color: string): string {
       .join('');
     return `<div class="card-answer">${word}</div>`;
   }
-  return `<div class="card-answer" style="color:${color}">${esc(text)}</div>`;
+  // 長い答え（別解のフルネームなど）は、カードからはみ出さないよう小さくする
+  const n = [...text].length;
+  const size = n > 9 ? ' xlong' : n > 7 ? ' long' : '';
+  return `<div class="card-answer${size}" style="color:${color}">${esc(text)}</div>`;
 }
 
 /** 問題そのもの（画像または漢字 ＋ 穴埋め ＋ ヒント） */
