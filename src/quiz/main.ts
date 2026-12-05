@@ -173,7 +173,10 @@ function handleResult(result: AnswerResult, panel: HTMLElement | null): void {
     const from = holderAt(game.solvedCount - 1);
     sound.correct();
     flash('ok');
-    if (game.status !== 'clear') send({ type: 'pass', from, to });
+    if (game.status !== 'clear') {
+      send({ type: 'pass', from, to });
+      if (from === to) window.setTimeout(() => sound.swoosh(), 150);
+    }
     broadcast();
     if (game.status === 'clear') {
       locked = true;

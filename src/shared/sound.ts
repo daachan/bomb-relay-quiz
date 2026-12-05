@@ -93,6 +93,11 @@ export const sound = {
       tone({ freq: f, duration: 0.4, type: 'triangle', volume: 0.22, delay: i * 0.12 }),
     );
   },
+  /** ステージが上へスライドするときの音 */
+  swoosh() {
+    noise(0.5, 0.35, 600, 4000);
+    tone({ freq: 300, toFreq: 900, duration: 0.4, type: 'sine', volume: 0.12 });
+  },
   click() {
     tone({ freq: 600, duration: 0.05, type: 'sine', volume: 0.1 });
   },

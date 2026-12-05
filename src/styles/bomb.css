@@ -43,7 +43,8 @@
 @keyframes beat { 50% { transform: scale(1.06); } }
 
 /* ---------- レーン・プレイヤー・爆弾 ---------- */
-.field { position: relative; flex: 1; }
+.field { position: relative; flex: 1; overflow: hidden; }
+.field-inner { position: absolute; inset: 0; }
 .lanes {
   position: absolute;
   inset: 3vh 5vw 2vh;

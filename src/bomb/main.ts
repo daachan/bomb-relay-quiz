@@ -26,7 +26,9 @@ function onMessage(msg: Message): void {
       break;
     }
     case 'pass':
-      hopBomb();
+      // 5 → 5 のように同じ人が続けて持つときは、ステージを上へスライドさせて折り返しを見せる
+      if (msg.from === msg.to) slideStage();
+      else hopBomb();
       break;
     case 'wrong':
       showWrong();
@@ -149,8 +151,10 @@ function renderPlay(s: Snapshot): string {
         </div>
       </div>
       <div class="field" id="field">
-        <div class="lanes">${lanes}</div>
-        <div class="bomb" id="bomb">${bombSvg(false)}</div>
+        <div class="field-inner" id="field-inner">
+          <div class="lanes">${lanes}</div>
+          <div class="bomb" id="bomb">${bombSvg(false)}</div>
+        </div>
       </div>
     </div>`;
 }
@@ -175,6 +179,36 @@ function hopBomb(): void {
   bomb.classList.remove('hop');
   void bomb.offsetWidth;
   bomb.classList.add('hop');
+}
+
+/**
+ * ステージ（レーン・プレイヤー・爆弾）を上へスライドして画面の外へ出し、
+ * 下から同じ画面がスライドして戻ってくる。残り時間の表示は動かさない
+ */
+const SLIDE_MS = 420;
+let sliding = false;
+
+function slideStage(): void {
+  const inner = document.getElementById('field-inner');
+  if (!inner || sliding) return;
+  sliding = true;
+  const out = inner.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-105%)' }], {
+    duration: SLIDE_MS,
+    easing: 'cubic-bezier(0.55, 0, 0.8, 0.4)',
+    fill: 'forwards',
+  });
+  out.onfinish = () => {
+    const back = inner.animate([{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], {
+      duration: SLIDE_MS,
+      easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)',
+      fill: 'forwards',
+    });
+    back.onfinish = () => {
+      out.cancel();
+      back.cancel();
+      sliding = false;
+    };
+  };
 }
 
 function showWrong(): void {
