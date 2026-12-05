@@ -88,7 +88,6 @@ function build(prev: Snapshot | null): void {
   const s = state;
   // 描き直した爆弾は普通の顔から始まるので、表情の記録も戻す
   wasWorried = false;
-  lastHolder = -1;
   switch (s.phase) {
     case 'title':
     case 'select':
@@ -159,17 +158,26 @@ function renderPlay(s: Snapshot): string {
     </div>`;
 }
 
-/** 爆弾を、持っているプレイヤーのレーンの中に置く */
+/**
+ * 爆弾を、持っているプレイヤーのレーンの中に置く
+ * 横：レーンの真ん中。縦：残り時間で決まる（満タンならレーンの上、0 秒でレーンの底＝プレイヤーの頭の上）
+ * 位置は field-inner から見た座標で計算する（スライド中に field-inner が動いても、ずれないように）
+ */
 function placeBomb(): void {
   if (!state) return;
   const bomb = document.getElementById('bomb');
-  const field = document.getElementById('field');
-  const lane = document.querySelector<HTMLElement>(`[data-lane="${state.holder}"] .beam`);
-  if (!bomb || !field || !lane) return;
-  const f = field.getBoundingClientRect();
-  const l = lane.getBoundingClientRect();
-  bomb.style.left = `${l.left + l.width / 2 - f.left}px`;
-  bomb.style.top = `${l.top - f.top + l.height * 0.22}px`;
+  const inner = document.getElementById('field-inner');
+  const beam = document.querySelector<HTMLElement>(`[data-lane="${state.holder}"] .beam`);
+  const player = document.querySelector<HTMLElement>(`[data-lane="${state.holder}"] .player svg`);
+  if (!bomb || !inner || !beam || !player) return;
+  const base = inner.getBoundingClientRect();
+  const b = beam.getBoundingClientRect();
+  const p = player.getBoundingClientRect();
+  const ratio = state.timeLimitMs > 0 ? remainingNow() / state.timeLimitMs : 1;
+  const top = b.top - base.top + b.height * 0.03;
+  const bottom = Math.min(b.bottom, p.top) - base.top - bomb.offsetHeight;
+  bomb.style.left = `${b.left + b.width / 2 - base.left}px`;
+  bomb.style.top = `${top + (1 - ratio) * Math.max(0, bottom - top)}px`;
   document.querySelectorAll('.lane').forEach((el, i) => el.classList.toggle('active', i === state!.holder));
 }
 
@@ -239,7 +247,6 @@ function remainingNow(): number {
 }
 
 let wasWorried = false;
-let lastHolder = -1;
 
 function frame(): void {
   if (state && (state.phase === 'playing' || state.phase === 'countdown')) {
@@ -264,10 +271,8 @@ function frame(): void {
       bomb.classList.toggle('nervous', worried);
       wasWorried = worried;
     }
-    if (state.holder !== lastHolder) {
-      lastHolder = state.holder;
-      placeBomb();
-    }
+    // 爆弾は残り時間にあわせて毎フレーム下がっていく（持ち主が変わったら横にも移る）
+    placeBomb();
   }
   requestAnimationFrame(frame);
 }
