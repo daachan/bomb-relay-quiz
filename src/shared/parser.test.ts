@@ -87,7 +87,7 @@ describe('matches', () => {
 describe('Game', () => {
   it('正解で爆弾が次の人へ。全問正解でクリア', () => {
     const game = new Game(parse(readingSet(5)));
-    expect(game.timeLimitMs).toBe(30000);
+    expect(game.timeLimitMs).toBe(60000);
     expect(game.answerFill(1, 'ちがう')).toBe('wrong');
     expect(game.holder).toBe(0);
     expect(game.answerFill(1, 'うけたまわ0')).toBe('correct');
@@ -98,9 +98,9 @@ describe('Game', () => {
     expect(game.holder).toBe(4);
   });
 
-  it('10 問なら 60 秒で、5 人を 2 周する', () => {
+  it('10 問なら 120 秒で、5 人を 2 周する', () => {
     const game = new Game(parse(readingSet(10)));
-    expect(game.timeLimitMs).toBe(60000);
+    expect(game.timeLimitMs).toBe(120000);
     for (let i = 1; i <= 6; i++) game.answerFill(i, `うけたまわ${i - 1}`);
     expect(game.holder).toBe(1);
   });
@@ -108,10 +108,10 @@ describe('Game', () => {
   it('時間切れで GAME OVER。一時停止中は時間が減らない', () => {
     const game = new Game(parse(readingSet(5)));
     game.paused = true;
-    game.tick(40000);
-    expect(game.remainingMs).toBe(30000);
+    game.tick(70000);
+    expect(game.remainingMs).toBe(60000);
     game.paused = false;
-    game.tick(40000);
+    game.tick(70000);
     expect(game.status).toBe('gameover');
     expect(game.answerFill(1, 'うけたまわ0')).toBe('ignored');
   });

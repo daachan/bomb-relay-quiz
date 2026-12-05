@@ -6,7 +6,7 @@ import { Game, type AnswerResult } from '../shared/game';
 import { parseQuizSet } from '../shared/parser';
 import { esc, PLAYERS } from '../shared/players';
 import { sound, unlockAudio } from '../shared/sound';
-import { questionCount, type FillQuestion, type QuizSet } from '../shared/types';
+import { MS_PER_QUESTION, questionCount, type FillQuestion, type QuizSet } from '../shared/types';
 
 const app = document.getElementById('app')!;
 
@@ -267,7 +267,7 @@ function renderSelect(): string {
       const ok = s.errors.length === 0;
       const count = questionCount(s);
       const meta = ok
-        ? `<span class="tag">${esc(s.format ?? '')}</span><span class="tag">${count} 問</span><span class="tag">${count * 6} 秒</span>`
+        ? `<span class="tag">${esc(s.format ?? '')}</span><span class="tag">${count} 問</span><span class="tag">${(count * MS_PER_QUESTION) / 1000} 秒</span>`
         : `<span class="tag">エラーがあるため選べません</span>`;
       const errors = ok
         ? ''
