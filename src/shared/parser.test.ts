@@ -17,9 +17,12 @@ function readingSet(n: number): string {
 
 describe('parseQuizSet', () => {
   it('同梱のサンプルがエラーなしで読める', () => {
-    for (const id of ['sample', 'sample-words', 'sample-10', 'sample-country', 'element-symbol', 'phenomenon', 'color-terms']) {
-      const text = fs.readFileSync(path.resolve(import.meta.dirname, `../../questions/${id}/questions.txt`), 'utf-8');
-      const set = parseQuizSet({ id, text, files: [], imageUrl: (p) => p });
+    for (const id of ['sample', 'sample-words', 'sample-10', 'sample-country', 'element-symbol', 'phenomenon', 'color-terms', 'historical-figures']) {
+      const dir = path.resolve(import.meta.dirname, `../../questions/${id}`);
+      const text = fs.readFileSync(`${dir}/questions.txt`, 'utf-8');
+      // フォルダにあるファイル（画像の有無の確認に使う）
+      const files = (fs.readdirSync(dir, { recursive: true }) as string[]).map((f) => f.split(path.sep).join('/'));
+      const set = parseQuizSet({ id, text, files, imageUrl: (p) => p });
       expect(set.errors).toEqual([]);
     }
   });

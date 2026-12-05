@@ -114,6 +114,11 @@
 .qcard .heading.long { font-size: 2.5vh; font-weight: 800; line-height: 1.45; max-width: 84%; text-align: center; }
 .answer-card .heading.long { font-size: 4.4vh; font-weight: 800; line-height: 1.45; max-width: 92%; text-align: center; }
 .qcard.solved .heading.long { font-size: 1.8vh; }
+/* 名前を丸ごと答える画像問題：画像を大きく、「？」の箱を低く */
+.qcard img.big { max-height: 74%; }
+.qcard .blank:has(.pair):is(img.big + *) { font-size: 2.6vh; width: 70%; }
+.answer-card img.big { max-height: 32vh; }
+.qcard.solved img.big { max-height: 56%; }
 .qcard.solved { cursor: default; background: #f6f6f6; }
 .qcard.solved .kanji, .qcard.solved img { opacity: 0.3; }
 .qcard.solved .kanji { font-size: 4vh; }

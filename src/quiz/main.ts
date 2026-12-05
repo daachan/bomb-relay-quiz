@@ -429,7 +429,7 @@ function renderQuestionBody(q: FillQuestion): string {
   // 「穴埋め:」を書かない画像穴埋め：画像の下に「？」の箱 1 つ（答えの文字数は見せない）
   if (q.wholeAnswer && q.imageUrl) {
     const hint = q.hint ? `<div class="q-hint">(${esc(q.hint)})</div>` : '';
-    return `<img src="${esc(q.imageUrl)}" alt="" /><div class="blank"><span class="blank-box pair"><span>?</span></span></div>${hint}`;
+    return `<img class="big" src="${esc(q.imageUrl)}" alt="" /><div class="blank"><span class="blank-box pair"><span>?</span></span></div>${hint}`;
   }
   // 画像 → 漢字 → なし（文字穴埋めは穴埋めの文字だけを大きく出す）
   const head = q.imageUrl

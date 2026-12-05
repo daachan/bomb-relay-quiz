@@ -60,3 +60,11 @@ npm run typecheck  # 型チェック
 | Vite | MIT |
 | TypeScript | Apache-2.0 |
 | Vitest | MIT |
+
+## 使用している画像
+
+| 問題セット | 画像 | ライセンス | 出典 |
+|---|---|---|---|
+| `questions/historical-figures/` | 歴史上の人物の肖像画・写真 10 枚 | パブリックドメイン | Wikimedia Commons（ファイルごとの出典は [CREDITS.md](questions/historical-figures/CREDITS.md)） |
+
+アニメなどのキャラクター画像は著作物のため、同梱しない。
