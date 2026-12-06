@@ -40,7 +40,7 @@ npm run dev
 ## 問題の追加方法
 
 `questions/【問題セット名】/questions.txt` に問題を書き、画像は同じ場所の `images/` に置く。
-書式は [document/仕様書.md](document/仕様書.md) の「問題ファイルの書式」を参照。サンプルは `questions/sample/`（漢字の読み）と `questions/sample-words/`（言葉あつめ）。
+書式は [document/仕様書.md](document/仕様書.md) の「問題ファイルの書式」を参照。書き方の例は `questions/` の各セットを参照。
 
 問題を追加・修正したら、問題選択画面の「再読み込み」で反映される（サーバーの再起動はいらない）。
 

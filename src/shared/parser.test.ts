@@ -16,8 +16,11 @@ function readingSet(n: number): string {
 }
 
 describe('parseQuizSet', () => {
-  it('同梱のサンプルがエラーなしで読める', () => {
-    for (const id of ['sample', 'sample-words', 'sample-10', 'sample-country', 'element-symbol', 'phenomenon', 'color-terms', 'historical-figures', 'historical-figures-2', 'showa-heisei-songs', 'original-characters', 'local-mascots', 'composers', 'instruments', 'instruments-2', 'kanji-kirakira', 'kanji-kirakira-2', 'kanji-animals', 'kanji-fish', 'kanji-countries', 'kanji-plants', 'kanji-foods', 'kanji-insects', 'kanji-tools', 'kanji-nature', 'catchphrase-companies', 'abbreviations', 'abbreviations-2', 'japanese-english', 'japanese-english-2', 'yojijukugo', 'proverbs', 'prefectural-capitals', 'world-capitals', 'riddles', 'world-dishes', ...[3, 4, 5, 6, 7, 8, 9, 10].map((n) => `historical-figures-${n}`)]) {
+  it('questions/ のすべての問題セットがエラーなしで読める', () => {
+    const root = path.resolve(import.meta.dirname, '../../questions');
+    const ids = fs.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) {
       const dir = path.resolve(import.meta.dirname, `../../questions/${id}`);
       const text = fs.readFileSync(`${dir}/questions.txt`, 'utf-8');
       // フォルダにあるファイル（画像の有無の確認に使う）

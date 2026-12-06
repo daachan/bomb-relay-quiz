@@ -7,7 +7,7 @@
 |---|---|---|---|---|---|
 | `images/01.jpg` | 芥川龍之介 | 不明 | Public domain |  | [File:Akutagawa Ryunosuke photo.jpg](https://commons.wikimedia.org/wiki/File:Akutagawa_Ryunosuke_photo.jpg) |
 | `images/02.jpg` | モーツァルト | Barbara Krafft | Public domain |  | [File:Wolfgang-amadeus-mozart 1.jpg](https://commons.wikimedia.org/wiki/File:Wolfgang-amadeus-mozart_1.jpg) |
-| `images/03.jpg` | 明智光秀 | Gameposo | Public domain |  | [File:Akechi Mitsuhide8.jpg](https://commons.wikimedia.org/wiki/File:Akechi_Mitsuhide8.jpg) |
+| `images/03.jpg` | 明智光秀 | 不明（岸和田市・本徳寺所蔵） | Public domain | ✂ | [File:Akechi Mitsuhide2.jpg](https://commons.wikimedia.org/wiki/File:Akechi_Mitsuhide2.jpg) |
 | `images/04.jpg` | ダーウィン | Leonard Darwin | Public domain |  | [File:1878 Darwin photo by Leonard from Woodall 1884.jpg](https://commons.wikimedia.org/wiki/File:1878_Darwin_photo_by_Leonard_from_Woodall_1884.jpg) |
 | `images/05.jpg` | 与謝野晶子 | 不明 | Public domain |  | [File:Akiko Yosano younger.jpg](https://commons.wikimedia.org/wiki/File:Akiko_Yosano_younger.jpg) |
 | `images/06.jpg` | 大隈重信 | Photographer working for the government of Japan | Public domain |  | [File:Shigenobu Okuma 5.jpg](https://commons.wikimedia.org/wiki/File:Shigenobu_Okuma_5.jpg) |
