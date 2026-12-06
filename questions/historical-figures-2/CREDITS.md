@@ -1,13 +1,13 @@
 # 画像の出典
 
 すべて Wikimedia Commons のファイルで、ライセンスはパブリックドメイン（Public domain）。
-縦 600px 以内に縮小し、JPEG にして `images/` に置いた。02 は下の画家の署名の部分を切り取り、03・06 は人物の部分を切り出した。
+縦 600px 以内に縮小し、JPEG にして `images/` に置いた。02 は下の画家の署名の部分を切り取り、03 は岩に刻まれた「BONAPARTE」などの文字が入らないよう下の部分を切り取り、06 は人物の部分を切り出した。
 
 | 画像 | 人物 | 作者 | ライセンス | 元のファイル |
 |---|---|---|---|---|
 | `images/01.jpg` | 豊臣秀吉 | Kanō Mitsunobu | Public domain | [File:Toyotomi hideyoshi.jpg](https://commons.wikimedia.org/wiki/File:Toyotomi_hideyoshi.jpg) |
 | `images/02.jpg` | 西郷隆盛 | Edoardo Chiossone (1833 - 1898) | Public domain | [File:Takamori Saigo.jpg](https://commons.wikimedia.org/wiki/File:Takamori_Saigo.jpg) |
-| `images/03.jpg` | ナポレオン | Workshop of François Gérard | Public domain | [File:François Gérard - Napoleon I 001.JPG](https://commons.wikimedia.org/wiki/File:Fran%C3%A7ois_G%C3%A9rard_-_Napoleon_I_001.JPG) |
+| `images/03.jpg` | ナポレオン | Jacques-Louis David | Public domain | [File:David - Napoleon crossing the Alps - Malmaison1.jpg](https://commons.wikimedia.org/wiki/File:David_-_Napoleon_crossing_the_Alps_-_Malmaison1.jpg) |
 | `images/04.jpg` | 福沢諭吉 | Fukuzawa Research Center | Public domain | [File:Fukuzawa Yukichi 1891.jpg](https://commons.wikimedia.org/wiki/File:Fukuzawa_Yukichi_1891.jpg) |
 | `images/05.jpg` | 夏目漱石 | Ogawa Kazumasa | Public domain | [File:Natsume Soseki photo.jpg](https://commons.wikimedia.org/wiki/File:Natsume_Soseki_photo.jpg) |
 | `images/06.jpg` | 紫式部 | Tosa Mitsuoki (1617-1691) | Public domain | [File:Tosa Mitsuoki 001.jpg](https://commons.wikimedia.org/wiki/File:Tosa_Mitsuoki_001.jpg) |
