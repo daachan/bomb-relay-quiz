@@ -44,6 +44,28 @@ npm run dev
 
 問題を追加・修正したら、問題選択画面の「再読み込み」で反映される（サーバーの再起動はいらない）。
 
+## Web で公開する（GitHub Pages）
+
+main に push すると、GitHub Actions がテスト → ビルドをして GitHub Pages に公開する（`.github/workflows/deploy.yml`）。
+
+最初に 1 回だけ、GitHub で次の設定をする。
+
+1. リポジトリを公開（Public）にする（無料プランの GitHub Pages は公開リポジトリだけ）
+2. Settings → Pages → Build and deployment の Source を「GitHub Actions」にする
+
+公開先：`https://【ユーザー名】.github.io/bomb-relay-quiz/`
+
+- 公開版では「再読み込み」で問題は増えない。問題を追加・修正したら push し直す
+- 検索結果に出ないよう、すべてのページに noindex を入れている。ただし URL を知っている人は見られる
+- 画像の出典は、トップページの「画像の出典（クレジット）」から見られる（CC BY / CC BY-SA の画像の表示のため）
+
+手元で公開版を確かめるとき：
+
+```
+npm run build
+npx vite preview
+```
+
 ## 開発
 
 ```

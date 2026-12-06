@@ -1,5 +1,7 @@
 // Vite の設定
-// questions/ の問題セットを、開発サーバーから読めるようにするプラグインを含む
+// questions/ の問題セットを読めるようにするプラグインを含む
+// - 開発サーバー：api/sets.json・api/credits.json・questions/ をその場で返す
+// - ビルド：同じものを dist/ に書き出す（GitHub Pages などに置くだけで動く）
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,6 +32,9 @@ function listFiles(dir: string, base = ''): string[] {
   return result;
 }
 
+/** 公開するときのパス（GitHub Pages ではリポジトリ名）。環境変数 BASE_PATH で変える */
+const BASE = process.env.BASE_PATH ?? '/';
+
 /** 問題セットの一覧 */
 interface RawSet {
   id: string;
@@ -54,14 +59,32 @@ function readSets(): RawSet[] {
     .sort((a, b) => a.id.localeCompare(b.id, 'ja'));
 }
 
-const questionsMiddleware: Connect.NextHandleFunction = (req, res, next) => {
-  const url = decodeURIComponent((req.url ?? '').split('?')[0]);
+/** 画像の出典（各問題セットの CREDITS.md） */
+interface RawCredit {
+  id: string;
+  title: string;
+  markdown: string;
+}
 
-  // GET /api/sets：問題セットの一覧と中身
-  if (url === '/api/sets') {
+function readCredits(): RawCredit[] {
+  return readSets().flatMap((set) => {
+    const file = path.join(QUESTIONS_DIR, set.id, 'CREDITS.md');
+    if (!fs.existsSync(file)) return [];
+    const title = set.text?.match(/^タイトル[:：]\s*(.+)$/m)?.[1].trim() ?? set.id;
+    return [{ id: set.id, title, markdown: fs.readFileSync(file, 'utf-8') }];
+  });
+}
+
+const questionsMiddleware: Connect.NextHandleFunction = (req, res, next) => {
+  let url = decodeURIComponent((req.url ?? '').split('?')[0]);
+  if (BASE !== '/' && url.startsWith(BASE)) url = '/' + url.slice(BASE.length);
+
+  // GET /api/sets.json：問題セットの一覧と中身 ／ GET /api/credits.json：画像の出典
+  const api: Record<string, () => unknown> = { '/api/sets.json': readSets, '/api/credits.json': readCredits };
+  if (api[url]) {
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
-    res.end(JSON.stringify(readSets()));
+    res.end(JSON.stringify(api[url]()));
     return;
   }
 
@@ -89,13 +112,26 @@ function questionsPlugin(): Plugin {
     configureServer(server) {
       server.middlewares.use(questionsMiddleware);
     },
-    configurePreviewServer(server) {
-      server.middlewares.use(questionsMiddleware);
+    // ビルドのとき：同じ中身をファイルとして書き出す
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'api/sets.json', source: JSON.stringify(readSets()) });
+      this.emitFile({ type: 'asset', fileName: 'api/credits.json', source: JSON.stringify(readCredits()) });
+      for (const set of readSets()) {
+        for (const rel of set.files) {
+          if (!MIME[path.extname(rel).toLowerCase()] && !rel.endsWith('.md')) continue; // 画像・テキスト以外（.py など）は出さない
+          this.emitFile({
+            type: 'asset',
+            fileName: `questions/${set.id}/${rel}`,
+            source: fs.readFileSync(path.join(QUESTIONS_DIR, set.id, rel)),
+          });
+        }
+      }
     },
   };
 }
 
 export default defineConfig({
+  base: BASE,
   plugins: [questionsPlugin()],
   build: {
     rollupOptions: {
@@ -103,6 +139,7 @@ export default defineConfig({
         index: path.resolve(import.meta.dirname, 'index.html'),
         quiz: path.resolve(import.meta.dirname, 'quiz.html'),
         bomb: path.resolve(import.meta.dirname, 'bomb.html'),
+        credits: path.resolve(import.meta.dirname, 'credits.html'),
       },
     },
   },

@@ -56,7 +56,7 @@ interface RawSet {
 }
 
 async function loadSets(): Promise<void> {
-  const res = await fetch('/api/sets');
+  const res = await fetch(`${import.meta.env.BASE_URL}api/sets.json`, { cache: 'no-store' });
   const raw = (await res.json()) as RawSet[];
   sets = raw.map((r) => {
     if (r.text === null) {
@@ -74,7 +74,7 @@ async function loadSets(): Promise<void> {
       id: r.id,
       text: r.text,
       files: r.files,
-      imageUrl: (p) => `/questions/${encodeURIComponent(r.id)}/${p.split('/').map(encodeURIComponent).join('/')}`,
+      imageUrl: (p) => `${import.meta.env.BASE_URL}questions/${encodeURIComponent(r.id)}/${p.split('/').map(encodeURIComponent).join('/')}`,
     });
   });
 }
@@ -566,7 +566,7 @@ app.addEventListener('click', (e) => {
       void goSelect();
       break;
     case 'open-bomb':
-      window.open('/bomb.html', 'bomb', 'popup,width=1280,height=720');
+      window.open('bomb.html', 'bomb', 'popup,width=1280,height=720');
       break;
     case 'reload':
       void goSelect();

@@ -1,0 +1,39 @@
+/* 画像の出典（クレジット）のページ */
+html, body { overflow: auto; height: auto; min-height: 100%; }
+
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+  line-height: 1.7;
+}
+
+h1 { margin: 0 0 8px; font-size: 32px; }
+h2 { margin: 48px 0 8px; font-size: 24px; color: var(--accent2); }
+.lead, section p { color: var(--muted); }
+
+a { color: #8fc3ff; word-break: break-all; }
+code { font-size: 0.9em; }
+
+table {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th, td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+th { color: var(--muted); font-weight: 600; }
+
+.thumb {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: var(--panel);
+}
