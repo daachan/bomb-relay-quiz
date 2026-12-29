@@ -1,12 +1,20 @@
 // 効果音（Web Audio で合成する。音源ファイルは使わない）
 // ブラウザの決まりで、ページを 1 回クリックするまで音は鳴らない
 
+import { gainOf, loadVolume, storeVolume, type Volume } from './volume';
+
 let ctx: AudioContext | null = null;
+/** すべての音が通る、全体の音量 */
+let master: GainNode | null = null;
+let current = loadVolume();
 
 function audio(): AudioContext | null {
   if (!ctx) {
     try {
       ctx = new AudioContext();
+      master = ctx.createGain();
+      master.gain.value = gainOf(current);
+      master.connect(ctx.destination);
     } catch {
       return null;
     }
@@ -18,6 +26,17 @@ function audio(): AudioContext | null {
 /** クリックなどの操作のときに呼んで、音を鳴らせる状態にする */
 export function unlockAudio(): void {
   audio();
+}
+
+export function volume(): Volume {
+  return { ...current };
+}
+
+/** 音量を変えて、このブラウザに覚えておく。鳴っている途中の音にも効く */
+export function setVolume(v: Partial<Volume>): void {
+  current = { ...current, ...v };
+  storeVolume(current);
+  if (ctx && master) master.gain.setTargetAtTime(gainOf(current), ctx.currentTime, 0.02);
 }
 
 interface ToneOptions {
@@ -43,7 +62,7 @@ function tone({ freq, toFreq, duration, type = 'sine', volume = 0.2, delay = 0 }
   gain.gain.setValueAtTime(0.0001, t0);
   gain.gain.exponentialRampToValueAtTime(volume, t0 + 0.01);
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-  osc.connect(gain).connect(ac.destination);
+  osc.connect(gain).connect(master!);
   osc.start(t0);
   osc.stop(t0 + duration + 0.05);
 }
@@ -64,7 +83,7 @@ function noise(duration: number, volume: number, lowpassFrom: number, lowpassTo:
   const gain = ac.createGain();
   gain.gain.setValueAtTime(volume, t0);
   gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
-  src.connect(filter).connect(gain).connect(ac.destination);
+  src.connect(filter).connect(gain).connect(master!);
   src.start(t0);
 }
 
