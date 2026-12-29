@@ -5,10 +5,12 @@ import {
   ALLOWED_COUNTS,
   type BlankPart,
   QUIZ_FORMATS,
+  QUIZ_TABS,
   type FillQuestion,
   type ParseError,
   type QuizFormat,
   type QuizSet,
+  type QuizTab,
   type WordEntry,
   type WordGame,
 } from './types';
@@ -271,7 +273,7 @@ export function parseQuizSet(opts: ParseOptions): QuizSet {
   const questionBlocks = bodyBlocks.filter((b) => b.fields.length > 0);
 
   // セットの情報
-  const header = reader(headerBlock, ['形式', 'タイトル', '問題'], errors);
+  const header = reader(headerBlock, ['タブ', '形式', 'タイトル', '問題'], errors);
   const formatField = header.require('形式');
   let format: QuizFormat | null = null;
   if (formatField) {
@@ -285,10 +287,19 @@ export function parseQuizSet(opts: ParseOptions): QuizSet {
     }
   }
   const title = header.get('タイトル')?.value || opts.id;
+  const tabField = header.get('タブ');
+  let tab: QuizTab = QUIZ_TABS[0];
+  if (tabField) {
+    if ((QUIZ_TABS as readonly string[]).includes(tabField.value)) {
+      tab = tabField.value as QuizTab;
+    } else {
+      errors.push({ line: tabField.line, message: `「タブ:」は ${QUIZ_TABS.join('・')} のどれかにしてください（今：${tabField.value}）` });
+    }
+  }
 
   const prompt = header.get('問題')?.value ?? '';
 
-  const set: QuizSet = { id: opts.id, title, prompt, format, questions: [], wordGame: null, errors };
+  const set: QuizSet = { id: opts.id, title, tab, prompt, format, questions: [], wordGame: null, errors };
   if (!format) return set;
 
   if (format === '言葉あつめ') {

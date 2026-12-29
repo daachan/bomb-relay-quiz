@@ -5,8 +5,11 @@ import { openChannel, type Message, type Phase, type Snapshot } from '../shared/
 import { Game, holderAt, type AnswerResult } from '../shared/game';
 import { parseQuizSet } from '../shared/parser';
 import { esc, PLAYERS } from '../shared/players';
+import { makeRandomSet, RANDOM_COUNT, RANDOM_ID, randomPool } from '../shared/random';
+import { KEEP_PLAYS, recordOf, recordRows, type Mark, type RecordItem } from '../shared/record';
 import { sound, unlockAudio } from '../shared/sound';
-import { MS_PER_QUESTION, URGENT_MS, questionCount, type FillQuestion, type QuizSet } from '../shared/types';
+import { MS_PER_QUESTION, QUIZ_TABS, URGENT_MS, questionCount, type FillQuestion, type QuizSet, type QuizTab } from '../shared/types';
+import { downloadRecords, loadRecords, recordsOf, savePlay, type SavedTo } from './records';
 
 const app = document.getElementById('app')!;
 
@@ -21,6 +24,14 @@ let countdown = 0;
 let showHelp = false;
 /** 正解後にカード一覧へ戻るまでの間は入力を受け付けない */
 let locked = false;
+/** 問題選択画面で開いているタブ（ゲームのあとも同じタブに戻る） */
+let tab: QuizTab = QUIZ_TABS[0];
+/** タブごとの、一覧をスクロールした位置 */
+const scrollTop = new Map<QuizTab, number>();
+/** 記録を見ているセットの名前（null なら一覧） */
+let recordId: string | null = null;
+/** 終わったゲームの記録の保存先（保存中は null） */
+let savedTo: SavedTo | null = null;
 
 const send = openChannel(onMessage);
 
@@ -63,6 +74,7 @@ async function loadSets(): Promise<void> {
       return {
         id: r.id,
         title: r.id,
+        tab: QUIZ_TABS[0],
         prompt: '',
         format: null,
         questions: [],
@@ -82,13 +94,17 @@ async function loadSets(): Promise<void> {
 // ---------- 画面の切り替え ----------
 
 async function goSelect(): Promise<void> {
+  rememberScroll();
+  // 最後の問題に正解した直後（結果の画面が出る前）にやめたときも、クリアした回として残す
+  if (phase === 'playing' && game?.status === 'clear') void saveRecord(game);
   phase = 'select';
   game = null;
+  recordId = null;
   openNo = null;
   broadcast();
   app.innerHTML = `<div class="screen center"><p class="muted">問題を読み込んでいます…</p></div>`;
   try {
-    await loadSets();
+    await Promise.all([loadSets(), saving.then(loadRecords)]);
   } catch (e) {
     sets = [];
     console.error(e);
@@ -97,7 +113,9 @@ async function goSelect(): Promise<void> {
 }
 
 function startGame(set: QuizSet): void {
+  rememberScroll();
   game = new Game(set);
+  savedTo = null;
   openNo = null;
   locked = false;
   phase = 'countdown';
@@ -133,8 +151,35 @@ function finish(): void {
   openNo = null;
   if (phase === 'clear') sound.clear();
   else sound.explode();
+  void saveRecord(game);
   render();
   broadcast();
+}
+
+/** 保存中の記録（一覧を読む前に、これが終わるのを待つ） */
+let saving: Promise<unknown> = Promise.resolve();
+
+/** 終わったゲームの記録を残し、結果の画面に保存先を出す */
+async function saveRecord(done: Game): Promise<void> {
+  const save = savePlay(done.set.id, done.set.title, recordOf(done, new Date()));
+  saving = save;
+  const to = await save;
+  if (game !== done) return;
+  savedTo = to;
+  const el = document.getElementById('save-note');
+  if (el) el.textContent = saveNote();
+}
+
+function saveNote(): string {
+  if (!game || savedTo === null) return '記録しています…';
+  if (savedTo === 'file') return `記録しました：records/${game.set.id}.txt`;
+  if (savedTo === 'browser') return '記録しました（.txt に書けないため、このブラウザの中に残しています）';
+  return '記録を保存できませんでした';
+}
+
+function rememberScroll(): void {
+  const list = document.querySelector('.set-list');
+  if (list) scrollTop.set(tab, list.scrollTop);
 }
 
 // ---------- タイマー ----------
@@ -222,7 +267,13 @@ function render(): void {
   const prevInput = document.getElementById('answer-input') as HTMLInputElement | null;
   const prevValue = prevInput?.value ?? '';
   const prevKey = `${phase}:${openNo}:${game?.solvedCount}`;
+  // 同じ一覧・同じ記録の表を描き直すときは、スクロールの位置を保つ
+  const scrollKey = `${phase}:${tab}:${recordId}`;
+  const prevTop = document.querySelector('.set-list, .record-wrap')?.scrollTop;
   renderScreen();
+  const nextScroll = document.querySelector('.set-list, .record-wrap');
+  if (nextScroll && prevTop !== undefined && scrollKey === lastScrollKey) nextScroll.scrollTop = prevTop;
+  lastScrollKey = scrollKey;
   const nextInput = document.getElementById('answer-input') as HTMLInputElement | null;
   if (nextInput && prevInput && prevKey === renderKey) nextInput.value = prevValue;
   renderKey = `${phase}:${openNo}:${game?.solvedCount}`;
@@ -230,6 +281,8 @@ function render(): void {
 
 /** 前回描いたときの画面の種類（入力中の文字を残すかどうかの判定に使う） */
 let renderKey = '';
+/** 前回描いたときの一覧・記録の表の種類（スクロールの位置を残すかどうかの判定に使う） */
+let lastScrollKey = '';
 
 function renderScreen(): void {
   switch (phase) {
@@ -243,7 +296,13 @@ function renderScreen(): void {
         </div>`;
       break;
     case 'select':
-      app.innerHTML = renderSelect();
+      if (recordId !== null) {
+        app.innerHTML = renderRecords(recordId);
+      } else {
+        app.innerHTML = renderSelect();
+        const list = document.querySelector('.set-list');
+        if (list) list.scrollTop = scrollTop.get(tab) ?? 0;
+      }
       break;
     case 'countdown':
     case 'playing':
@@ -267,6 +326,7 @@ function renderScreen(): void {
 function renderSelect(): string {
   const list = sets
     .map((s, i) => {
+      if (s.tab !== tab) return '';
       const ok = s.errors.length === 0;
       const count = questionCount(s);
       const meta = ok
@@ -279,21 +339,98 @@ function renderSelect(): string {
             .map((e) => `<li>${e.line > 0 ? `${e.line} 行目：` : ''}${esc(e.message)}</li>`)
             .join('')}${s.errors.length > 6 ? `<li>ほか ${s.errors.length - 6} 件</li>` : ''}</ul>`;
       return `
+        <div class="set-cell">
         <button class="set-card" data-set="${i}" ${ok ? '' : 'disabled'}>
           <h3>${esc(s.title)}</h3>
           <div class="set-meta">${meta}</div>
           <div class="muted" style="margin-top:10px;font-size:14px">questions/${esc(s.id)}/</div>
           ${errors}
-        </button>`;
+        </button>
+        ${renderRecordButton(s.id)}
+        </div>`;
     })
     .join('');
+  const tabs = QUIZ_TABS.map(
+    (t) =>
+      `<button class="tab" role="tab" aria-selected="${t === tab}" data-tab="${t}">${t}<span class="tab-count">${sets.filter((s) => s.tab === t).length}</span></button>`,
+  ).join('');
+  const empty = !sets.some((s) => s.tab === tab);
   return `
     <div class="screen select">
       <div class="select-head">
         <h2>問題を選ぶ</h2>
         <button class="btn btn-sub" data-action="reload">再読み込み</button>
       </div>
-      ${sets.length === 0 ? '<p class="muted">questions/ に問題セットがありません</p>' : `<div class="set-list">${list}</div>`}
+      <div class="tabs" role="tablist">${tabs}</div>
+      ${tab === 'SPI' ? renderRandomBar() : ''}
+      ${empty ? '<p class="muted">このタブに問題セットがありません</p>' : `<div class="set-list">${list}</div>`}
+    </div>`;
+}
+
+function renderRecordButton(id: string): string {
+  const n = recordsOf(id).length;
+  return n === 0
+    ? '<div class="record-none">記録なし</div>'
+    : `<button class="record-btn" data-record="${esc(id)}">間違えた問題の記録（${n} 回分）</button>`;
+}
+
+function renderRandomBar(): string {
+  const n = randomPool(sets, 'SPI').length;
+  return `
+    <div class="random-bar">
+      <button class="btn" data-action="random" ${n < RANDOM_COUNT ? 'disabled' : ''}>ランダム出題</button>
+      <span class="random-note">全 ${n} 項目から ${RANDOM_COUNT} 問を選んで出題</span>
+      ${renderRecordButton(RANDOM_ID)}
+    </div>`;
+}
+
+/** 記録を見るときのセットの名前 */
+function recordTitle(id: string): string {
+  return id === RANDOM_ID ? '頻出語句 ランダム' : (sets.find((s) => s.id === id)?.title ?? id);
+}
+
+/** 間違えた問題の記録（問題 × 回 の表） */
+function renderRecords(id: string): string {
+  const plays = recordsOf(id);
+  // 間違えた回数が多い問題を上に出す（同じなら、答えられなかった回数が多い順）
+  const score = (cells: (RecordItem | null)[]) =>
+    cells.reduce((n, c) => n + (c?.mark === '×' ? 100 : c?.mark === '－' ? 1 : 0), 0);
+  const rows = recordRows(plays)
+    .filter((r) => score(r.cells) > 0)
+    .sort((a, b) => score(b.cells) - score(a.cells));
+  const head = plays
+    .map((p) => `<th>${p.round} 回目<span>${esc(p.date.slice(5, 16).replace('-', '/'))}</span><span>${p.clear ? 'クリア' : 'GAME OVER'} ${p.solved}/${p.total}</span></th>`)
+    .join('');
+  const body = rows
+    .map(
+      (r) => `
+        <tr>
+          <th scope="row"><b>${esc(r.answer)}</b><span>${esc(r.question)}</span>${r.source ? `<span>${esc(r.source)}</span>` : ''}</th>
+          ${r.cells
+            .map((c) =>
+              c === null
+                ? '<td></td>'
+                : `<td class="${MARK_CLASS[c.mark]}"><b>${c.mark}</b>${c.wrongInputs.length > 0 ? `<span>${esc(c.wrongInputs.join('、'))}</span>` : ''}</td>`,
+            )
+            .join('')}
+        </tr>`,
+    )
+    .join('');
+  return `
+    <div class="screen select">
+      <div class="select-head">
+        <h2>${esc(recordTitle(id))}：間違えた問題の記録</h2>
+        <div class="head-buttons">
+          <button class="btn btn-sub" data-action="download-record">.txt で保存</button>
+          <button class="btn btn-sub" data-action="close-record">← 戻る</button>
+        </div>
+      </div>
+      <p class="record-legend">新しい ${KEEP_PLAYS} 回分　<b class="m-ng">×</b> 間違えた（下は入力した答え）　<b class="m-none">－</b> 答えられなかった　<b class="m-ok">○</b> 正解　<b class="m-skip">△</b> 正解扱い　空欄 出題なし</p>
+      ${
+        rows.length === 0
+          ? '<p class="muted">間違えた問題はありません</p>'
+          : `<div class="record-wrap"><table class="record-table"><thead><tr><th>語句・問題</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`
+      }
     </div>`;
 }
 
@@ -437,8 +574,8 @@ function renderQuestionBody(q: FillQuestion): string {
   // 対応：見出しを大きく出し、その下に矢印と「？」の箱（答えの文字数は見せない）
   if (q.heading !== undefined) {
     const hint = q.hint ? `<div class="q-hint">(${esc(q.hint)})</div>` : '';
-    // 見出しが長いとき（説明文など）は小さい文字にして折り返す
-    const long = [...q.heading].length > 6 ? ' long' : '';
+    // 見出しが長いとき（説明文など）は小さい文字にして折り返す。〇〇 の入った例文は、短くても同じ大きさにそろえる
+    const long = [...q.heading].length > 6 || q.heading.includes('〇〇') ? ' long' : '';
     return `<div class="heading${long}">${esc(q.heading)}</div><div class="pair-arrow">▼</div><div class="blank"><span class="blank-box pair"><span>?</span></span></div>${hint}`;
   }
   // 「穴埋め:」を書かない画像穴埋め：画像の下に「？」の箱 1 つ（答えの文字数は見せない）
@@ -500,9 +637,49 @@ function renderWordGame(): string {
   return `<div class="cards" style="grid-template-rows: repeat(${rows}, 1fr)">${slots}${renderSide(wg.count, input)}</div>`;
 }
 
+/** 記録の印の色（スタイルのクラス名） */
+const MARK_CLASS: Record<Mark, string> = { '×': 'm-ng', '－': 'm-none', '○': 'm-ok', '△': 'm-skip' };
+
+/** SPI の結果：全問の語句・例文・意味（ヒントに書いてある）と、間違えた入力 */
+function renderWordResult(done: Game): string {
+  const items = recordOf(done, new Date()).items;
+  const rows = done.set.questions
+    .map((q, i) => {
+      const { mark, wrongInputs } = items[i];
+      const wrong = wrongInputs.length > 0 ? `<span class="word-wrong">入力：${esc(wrongInputs.join('、'))}</span>` : '';
+      return `
+        <tr>
+          <td class="${MARK_CLASS[mark]}"><b>${mark}</b></td>
+          <th scope="row">${esc(q.answer)}</th>
+          <td>${esc(q.heading ?? '')}${wrong}</td>
+          <td>${esc(q.hint)}</td>
+        </tr>`;
+    })
+    .join('');
+  return `
+    <div class="word-result">
+      <table>
+        <thead><tr><th>結果</th><th>語句</th><th>例文</th><th>意味</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="save-note">○ 正解　× 間違えた　－ 答えられなかった　△ 正解扱い</div>`;
+}
+
 function renderResult(): string {
   if (!game) return '';
   const clear = phase === 'clear';
+  if (game.set.tab === 'SPI' && !game.set.wordGame) {
+    const left = clear ? `　残り ${formatTime(game.remainingMs)}` : '';
+    return `
+    <div class="screen center with-words">
+      <h1 class="result-title ${clear ? 'clear' : 'over'}">${clear ? 'CLEAR!' : 'GAME OVER'}</h1>
+      <div class="result-stats">${esc(game.set.title)}：${game.solvedCount} / ${game.total} 問 正解${left}</div>
+      ${renderWordResult(game)}
+      <div class="save-note" id="save-note">${esc(saveNote())}</div>
+      <button class="btn" data-action="to-select">問題選択へ戻る</button>
+    </div>`;
+  }
   let answers = '';
   if (!clear && game.set.format !== '言葉あつめ') {
     const rest = game.set.questions.filter((q) => !game!.solved.has(q.no));
@@ -510,6 +687,13 @@ function renderResult(): string {
       .map((q) => `${q.no}. ${esc(q.heading ?? q.kanji ?? '')} ${q.wholeAnswer ? '' : esc(q.blankDisplay)} → <b style="color:var(--text)">${esc(q.answer)}</b>`)
       .join('<br />')}</div>`;
   }
+  // 間違えた問題（言葉あつめは、間違えた入力だけ）
+  const wrong = game.set.wordGame
+    ? game.wordMistakes.map(esc)
+    : game.set.questions
+        .filter((q) => game!.mistakes.has(q.no))
+        .map((q) => `<b>${esc(q.answer)}</b>（${esc(game!.mistakes.get(q.no)!.join('、'))}）`);
+  const mistakes = wrong.length > 0 ? `<div class="result-mistakes">間違えた問題：${wrong.join(' ／ ')}</div>` : '';
   const left = clear ? `<div class="result-stats">残り ${formatTime(game.remainingMs)}</div>` : '';
   return `
     <div class="screen center">
@@ -517,6 +701,8 @@ function renderResult(): string {
       <div class="result-stats">${esc(game.set.title)}：${game.solvedCount} / ${game.total} 問 正解</div>
       ${left}
       ${answers}
+      ${mistakes}
+      <div class="save-note" id="save-note">${esc(saveNote())}</div>
       <button class="btn" data-action="to-select">問題選択へ戻る</button>
     </div>`;
 }
@@ -543,9 +729,23 @@ function focusInput(): void {
 
 app.addEventListener('click', (e) => {
   unlockAudio();
-  const target = (e.target as HTMLElement).closest<HTMLElement>('[data-action],[data-set],[data-q]');
+  const target = (e.target as HTMLElement).closest<HTMLElement>('[data-action],[data-set],[data-q],[data-tab],[data-record]');
   if (!target) {
     focusInput();
+    return;
+  }
+  if (target.dataset.tab !== undefined) {
+    sound.click();
+    rememberScroll();
+    tab = target.dataset.tab as QuizTab;
+    render();
+    return;
+  }
+  if (target.dataset.record !== undefined) {
+    sound.click();
+    rememberScroll();
+    recordId = target.dataset.record;
+    render();
     return;
   }
   if (target.dataset.set !== undefined) {
@@ -567,6 +767,18 @@ app.addEventListener('click', (e) => {
       break;
     case 'open-bomb':
       window.open('bomb.html', 'bomb', 'popup,width=1280,height=720');
+      break;
+    case 'random': {
+      const set = makeRandomSet(randomPool(sets, 'SPI'));
+      if (set) startGame(set);
+      break;
+    }
+    case 'close-record':
+      recordId = null;
+      render();
+      break;
+    case 'download-record':
+      if (recordId !== null) downloadRecords(recordId, recordTitle(recordId));
       break;
     case 'reload':
       void goSelect();

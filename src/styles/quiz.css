@@ -31,6 +31,59 @@
 .set-card:disabled { cursor: not-allowed; opacity: 0.85; border-color: var(--ng); }
 .set-card h3 { margin: 0 0 12px; font-size: 26px; }
 .set-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+/* タブ */
+.tabs { display: flex; gap: 8px; border-bottom: 3px solid var(--line); }
+.tab {
+  padding: 12px 32px;
+  border: 3px solid var(--line);
+  border-bottom: none;
+  border-radius: 16px 16px 0 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 22px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.tab[aria-selected='true'] { background: var(--accent2); border-color: var(--accent2); color: #2a1400; }
+.tab-count { margin-left: 10px; font-size: 16px; opacity: 0.8; }
+.tab:focus-visible, .set-card:focus-visible, .record-btn:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+
+/* ランダム出題 */
+.random-bar { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.random-note { font-size: 18px; color: var(--muted); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* 間違えた問題の記録 */
+.set-cell { display: flex; flex-direction: column; gap: 8px; }
+.set-cell .set-card { flex: 1; }
+.record-btn {
+  padding: 8px 18px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  background: transparent;
+  color: var(--accent2);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.record-btn:hover { border-color: var(--accent2); }
+.record-none { padding: 10px 18px; font-size: 16px; line-height: normal; text-align: center; color: var(--muted); }
+.head-buttons { display: flex; gap: 16px; }
+.record-legend { margin: 0; font-size: 17px; color: var(--muted); }
+.record-wrap { min-height: 0; overflow: auto; border: 2px solid var(--line); border-radius: 12px; }
+.record-table { width: 100%; border-collapse: collapse; font-size: 18px; }
+.record-table th, .record-table td { padding: 10px 16px; border-bottom: 1px solid var(--line); text-align: center; vertical-align: top; }
+.record-table thead th { position: sticky; top: 0; background: var(--panel); }
+.record-table th:first-child { text-align: left; min-width: 260px; }
+.record-table th span, .record-table td span { display: block; font-size: 14px; font-weight: 400; color: var(--muted); overflow-wrap: anywhere; }
+.record-table tbody th b { font-size: 22px; font-weight: 700; }
+.record-table td { min-width: 120px; }
+.record-table td b { font-size: 22px; }
+.m-ng b, b.m-ng { color: #ff8a93; }
+.m-none b, b.m-none { color: var(--accent2); }
+.m-ok b, b.m-ok { color: var(--ok); }
+.m-skip b, b.m-skip { color: var(--muted); }
+
 .tag { padding: 4px 12px; border-radius: 999px; background: var(--bg); font-size: 15px; color: var(--muted); }
 .set-errors { margin: 14px 0 0; padding-left: 20px; color: #ffb3b9; font-size: 15px; line-height: 1.6; }
 
@@ -97,7 +150,7 @@
 .qcard img { max-width: 92%; max-height: 62%; object-fit: contain; }
 .qcard .kanji { font-size: 6vh; font-weight: 900; line-height: 1.1; }
 .qcard .blank { font-size: 3vh; font-weight: 800; letter-spacing: 0.06em; }
-.qcard .q-hint { font-size: 2.2vh; font-weight: 700; }
+.qcard .q-hint { font-size: 2.2vh; font-weight: 700; line-height: 1.3; max-width: 94%; text-align: center; }
 .qcard .blank-only { font-size: min(5.2vh, calc(19vw / (var(--len, 4) * 1.12))); font-weight: 900; }
 /* 対応：見出し・矢印・「？」の箱 */
 .qcard .heading { font-size: 6.4vh; font-weight: 900; line-height: 1.1; }
@@ -268,6 +321,22 @@
 .result-title.over { color: var(--ng); }
 .result-stats { font-size: 28px; }
 .result-answers { max-height: 32vh; overflow-y: auto; font-size: 20px; line-height: 1.8; color: var(--muted); }
+
+.result-mistakes { max-width: 80vw; max-height: 16vh; overflow-y: auto; font-size: 20px; line-height: 1.7; color: #ffb3b9; }
+/* SPI の結果（語句と意味の一覧。10 問が入るように、見出しを小さくする） */
+.with-words { gap: 1.4vh; padding: 2vh 4vw; }
+.with-words .result-title { font-size: 7vh; line-height: 1.1; }
+.with-words .result-stats { font-size: 2.6vh; }
+.with-words .btn { flex-shrink: 0; padding: 1.4vh 40px; }
+.word-result { min-height: 0; max-width: 100%; overflow-y: auto; border: 2px solid var(--line); border-radius: 12px; }
+.word-result table { border-collapse: collapse; font-size: 2.2vh; text-align: left; }
+.word-result th, .word-result td { padding: 0.55vh 1.4vw; border-bottom: 1px solid var(--line); }
+.word-result thead th { position: sticky; top: 0; background: var(--panel); font-size: 1.9vh; color: var(--muted); }
+.word-result tbody th { font-size: 2.8vh; font-weight: 700; white-space: nowrap; }
+.word-result td:first-child { text-align: center; }
+.word-result td:nth-child(3) { color: var(--muted); }
+.word-wrong { display: block; font-size: 1.8vh; color: #ffb3b9; overflow-wrap: anywhere; }
+.save-note { font-size: 16px; color: var(--muted); }
 
 /* ---------- 管理者コマンド ---------- */
 .help {
