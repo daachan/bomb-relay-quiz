@@ -1,14 +1,19 @@
 // Vite の設定
 // questions/ の問題セットを読めるようにするプラグインを含む
 // - 開発サーバー：api/sets.json・api/credits.json・questions/ をその場で返す
+// - 開発サーバー：間違えた問題の記録（api/records）を records/【セット名】.txt に読み書きする
 // - ビルド：同じものを dist/ に書き出す（GitHub Pages などに置くだけで動く）
 
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Connect, Plugin } from 'vite';
 import { defineConfig } from 'vite';
+import { addPlay, formatRecords, isPlayRecord, isRecordId, parseRecords } from './src/shared/record.ts';
 
 const QUESTIONS_DIR = path.resolve(import.meta.dirname, 'questions');
+
+/** 間違えた問題の記録を置く場所。環境変数 RECORDS_DIR で変えられる（動作確認で本物の記録を汚さないため） */
+const RECORDS_DIR = path.resolve(import.meta.dirname, process.env.RECORDS_DIR ?? 'records');
 
 const MIME: Record<string, string> = {
   '.png': 'image/png',
@@ -75,6 +80,58 @@ function readCredits(): RawCredit[] {
   });
 }
 
+/** すべての記録（セットの名前 → テキスト） */
+function readRecords(): Record<string, string> {
+  if (!fs.existsSync(RECORDS_DIR)) return {};
+  const names = fs.readdirSync(RECORDS_DIR).filter((f) => f.endsWith('.txt') && isRecordId(f.slice(0, -4)));
+  return Object.fromEntries(names.map((f) => [f.slice(0, -4), fs.readFileSync(path.join(RECORDS_DIR, f), 'utf-8')]));
+}
+
+/** 1 回ぶんの記録を足して書き出し、書いたテキストを返す */
+function writeRecord(body: string): string | null {
+  const { id, title, play } = JSON.parse(body) as { id: unknown; title: unknown; play: unknown };
+  if (!isRecordId(id) || typeof title !== 'string' || title.length > 100 || !isPlayRecord(play)) return null;
+  const file = path.join(RECORDS_DIR, `${id}.txt`);
+  const before = fs.existsSync(file) ? parseRecords(fs.readFileSync(file, 'utf-8')) : [];
+  const text = formatRecords(title, addPlay(before, play));
+  fs.mkdirSync(RECORDS_DIR, { recursive: true });
+  // 書いている途中で止まっても、前の記録がこわれないように、別の名前で書いてから置きかえる
+  fs.writeFileSync(`${file}.tmp`, text);
+  fs.renameSync(`${file}.tmp`, file);
+  return text;
+}
+
+/** GET api/records：すべての記録 ／ POST api/records：1 回ぶんを足す */
+const recordsMiddleware: Connect.NextHandleFunction = (req, res, next) => {
+  const url = (req.url ?? '').split('?')[0];
+  if (url !== '/api/records' && url !== `${BASE}api/records`) return next();
+  const reply = (status: number, data: unknown) => {
+    res.statusCode = status;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(JSON.stringify(data));
+  };
+  if (req.method === 'GET') return reply(200, readRecords());
+  // ほかのサイトのページから書きこまれないように、JSON だけを受ける
+  if (req.method !== 'POST' || !req.headers['content-type']?.startsWith('application/json')) return reply(405, {});
+  const chunks: Buffer[] = [];
+  let size = 0;
+  req.on('data', (c: Buffer) => {
+    size += c.length;
+    if (size <= 200_000) chunks.push(c);
+  });
+  req.on('end', () => {
+    try {
+      const text = size <= 200_000 ? writeRecord(Buffer.concat(chunks).toString('utf-8')) : null;
+      if (text === null) reply(400, {});
+      else reply(200, { text });
+    } catch (e) {
+      console.error('記録を書けませんでした', e);
+      reply(500, {});
+    }
+  });
+};
+
 const questionsMiddleware: Connect.NextHandleFunction = (req, res, next) => {
   let url = decodeURIComponent((req.url ?? '').split('?')[0]);
   if (BASE !== '/' && url.startsWith(BASE)) url = '/' + url.slice(BASE.length);
@@ -110,7 +167,11 @@ function questionsPlugin(): Plugin {
   return {
     name: 'questions',
     configureServer(server) {
+      server.middlewares.use(recordsMiddleware);
       server.middlewares.use(questionsMiddleware);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(recordsMiddleware);
     },
     // ビルドのとき：同じ中身をファイルとして書き出す
     generateBundle() {

@@ -5,6 +5,11 @@ export type QuizFormat = '画像穴埋め' | '読み' | '文字穴埋め' | '対
 
 export const QUIZ_FORMATS: readonly QuizFormat[] = ['画像穴埋め', '読み', '文字穴埋め', '対応', '言葉あつめ'];
 
+/** 問題選択画面のタブ（.txt の「タブ:」に書く値）。書いていないセットは最初のタブに入る */
+export type QuizTab = '通常問題' | 'SPI';
+
+export const QUIZ_TABS: readonly QuizTab[] = ['通常問題', 'SPI'];
+
 /** 1 問ごとの制限時間（ミリ秒） */
 export const MS_PER_QUESTION = 12000;
 
@@ -47,6 +52,8 @@ export interface FillQuestion {
   answer: string;
   /** 正解にする表記すべて（答え ＋ 別解） */
   accepted: string[];
+  /** ランダム出題のとき：元のセットの名前と番号（記録に書く） */
+  source?: string;
 }
 
 /** 形式 3 の 1 つの言葉（別表記をまとめたもの） */
@@ -75,6 +82,8 @@ export interface QuizSet {
   /** フォルダ名 */
   id: string;
   title: string;
+  /** 問題選択画面のどのタブに出すか */
+  tab: QuizTab;
   /** 画面の下の帯に出す問題文（セットの情報の「問題:」。なければ空文字） */
   prompt: string;
   format: QuizFormat | null;

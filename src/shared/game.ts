@@ -44,6 +44,12 @@ export class Game {
   readonly solvedText = new Map<number, string>();
   /** 答えた言葉（形式 3） */
   readonly wordAnswers: WordAnswer[] = [];
+  /** 問題番号 → 間違えた入力（形式 1・2） */
+  readonly mistakes = new Map<number, string[]>();
+  /** 管理者コマンドで正解扱いにした問題番号（形式 1・2） */
+  readonly skipped = new Set<number>();
+  /** 間違えた入力（形式 3） */
+  readonly wordMistakes: string[] = [];
 
   constructor(set: QuizSet) {
     this.set = set;
@@ -80,7 +86,11 @@ export class Game {
     if (!this.active || this.solved.has(no)) return 'ignored';
     const q = this.set.questions.find((x) => x.no === no);
     if (!q) return 'ignored';
-    if (!matches(input, q.accepted)) return 'wrong';
+    if (!matches(input, q.accepted)) {
+      // 空のまま Enter を押しただけのものは、間違いとして残さない
+      if (normalize(input) !== '') this.mistakes.set(no, [...(this.mistakes.get(no) ?? []), normalize(input)]);
+      return 'wrong';
+    }
     this.solvedText.set(no, normalize(input));
     this.markSolved(no);
     return 'correct';
@@ -92,7 +102,10 @@ export class Game {
     const value = normalize(input);
     if (value === '') return 'ignored';
     const index = this.set.wordGame.words.findIndex((w) => matches(value, w.forms));
-    if (index < 0) return 'wrong';
+    if (index < 0) {
+      this.wordMistakes.push(value);
+      return 'wrong';
+    }
     if (this.wordAnswers.some((a) => a.wordIndex === index)) return 'duplicate';
     this.wordAnswers.push({ wordIndex: index, text: value });
     this.checkClear();
@@ -119,7 +132,10 @@ export class Game {
       no !== undefined && !this.solved.has(no)
         ? no
         : this.set.questions.find((q) => !this.solved.has(q.no))?.no;
-    if (target !== undefined) this.markSolved(target);
+    if (target !== undefined) {
+      this.skipped.add(target);
+      this.markSolved(target);
+    }
   }
 
   private markSolved(no: number): void {
