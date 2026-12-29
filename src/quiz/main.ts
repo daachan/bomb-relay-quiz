@@ -10,6 +10,7 @@ import { KEEP_PLAYS, recordOf, recordRows, type Mark, type RecordItem } from '..
 import { sound, unlockAudio } from '../shared/sound';
 import { MS_PER_QUESTION, QUIZ_TABS, URGENT_MS, questionCount, type FillQuestion, type QuizSet, type QuizTab } from '../shared/types';
 import { downloadRecords, loadRecords, recordsOf, savePlay, type SavedTo } from './records';
+import { createSoundPanel } from './sound-panel';
 
 const app = document.getElementById('app')!;
 
@@ -855,5 +856,6 @@ window.addEventListener(
   true,
 );
 
+createSoundPanel(focusInput);
 render();
 broadcast();

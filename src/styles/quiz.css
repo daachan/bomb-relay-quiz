@@ -338,6 +338,44 @@
 .word-wrong { display: block; font-size: 1.8vh; color: #ffb3b9; overflow-wrap: anywhere; }
 .save-note { font-size: 16px; color: var(--muted); }
 
+/* ---------- 音量（sound-panel.ts） ---------- */
+/* 一時停止の幕（z-index: 100）の上に出し、止めているあいだも変えられるようにする */
+#sound { position: fixed; right: 8px; bottom: 12px; z-index: 150; font-size: 16px; }
+#sound > button {
+  display: block;
+  width: 40px;
+  height: 40px;
+  padding: 7px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  cursor: pointer;
+}
+#sound > button:hover { border-color: var(--accent); }
+#sound > button:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+#sound:not(.silent) .off, #sound.silent .on { display: none; }
+#sound.silent > button { color: #ff8a93; }
+#sound .box {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  padding: 10px 18px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: rgba(10, 12, 32, 0.95);
+  color: var(--text);
+  white-space: nowrap;
+}
+#sound .box[hidden] { display: none; }
+#sound label { display: flex; align-items: center; gap: 10px; margin: 8px 0; cursor: pointer; }
+#sound input { accent-color: var(--accent); }
+#sound input[type='range'] { width: 180px; }
+#sound output { width: 3em; text-align: right; font-variant-numeric: tabular-nums; }
+/* ゲーム中は、下の問題文と重ならないように、上の帯のまんなかに置く */
+body:has(.board) #sound { top: calc((1.2vh * 2 + 6vh - 40px) / 2); right: auto; bottom: auto; left: 50%; translate: -50%; }
+body:has(.board) #sound .box { right: auto; left: 50%; bottom: auto; top: calc(100% + 12px); translate: -50%; }
+
 /* ---------- 管理者コマンド ---------- */
 .help {
   position: fixed;
